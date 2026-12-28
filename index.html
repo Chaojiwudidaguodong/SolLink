@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="color-scheme" content="dark" />
-  <title>SolLink Mobile · Solana 资金关联</title>
+  <title>SolLink Mobile · 自用版</title>
   <style>
 :root {
   --bg: #0f172a;
@@ -1437,7 +1437,7 @@ body.mobile-app .toast {
         <span id="rpcTestStatus" class="status-inline"></span>
       </div>
       <div class="muted-xs rpc-proxy-note">
-        每台设备独立保存于浏览器 localStorage，不含预设密钥；请求直连所填 RPC 与 Binance 行情接口 (需目标节点支持浏览器 CORS)，429/5xx/超时按 Retry-After 与 2/5/10/20/30s 退避。
+        每台设备独立保存于浏览器 localStorage，自用版已内置 Helius 密钥，请勿公开或转发；请求直连所填 RPC 与 Binance 行情接口 (需目标节点支持浏览器 CORS)，429/5xx/超时按 Retry-After 与 2/5/10/20/30s 退避。
       </div>
     </section>
 
@@ -1643,7 +1643,7 @@ body.mobile-app .toast {
 globalThis.__SOLLINK_MOBILE__ = Object.freeze({
   mode: 'mobile',
   storagePrefix: 'sollink:mobile:',
-  disablePreset: true,
+  disablePreset: false,
   walletsSeed: {"CQoe":["CQoeiRV2Xk4qfuZn9CTZxsFBEiUURRLzRUsicoENujcH"],"2UPz":["2UPzAimP45QrxJbp5GvxtGYSgdQ1yxYemL6oZrTgMt4s"],"Gxjc":["GxjcMTWWDcKx5sxnHkNfPtuTSfV9cLgVkw3G7KvMnvBW"],"B48k":["B48kNVXs4YK4amkBCH2XokQiv1SeiVQGHDR17xDeKAAn"],"Binance":["8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU"],"Bybit":["iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu"],"coinbase":["D89hHJT5Aqyx1trP6EnGY9jJUB3whgnq3aUvvCqedvzf","FpwQQhQQoEaVu3WU2qZMfF1hx48YyfwsLoRgXG83E99Q","DPqsobysNf5iA9w7zrQM8HLzCKZEDMkZsWbiidsAt1xo","GJRs4FwHtemZ5ZE9x3FNvJ8TMwitKTh21yxdRPqn7npE","2AQdpHJ2JpcEgPiATUXjQxA8QmafFegfQwSLWSprPicm","9obNtb5GyUegcs3a1CbBkLuc5hEWynWfJC6gjz5uWQkE","5g7yNHyGLJ7fiQ9SN9mf47opDnMjc585kqXWt6d7aBWs","H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS","4NyK1AdJBNbgaJ9EsKz3J4rfeHsuYdjkTPg3JaNdLeFw","8JUEoHNMbWM4eegcMvx6ZQJt3V3fbo8JNjpWiCtJgxfF"],"Gateio":["u6PJ8DtQuPFnfmwHbGFULQ4u4EgjDiyYKjVEsynXq2w"],"Bitget":["A77HErqtfN1hLLpvZ9pCtu66FEtM8BveoaKbbMoZ4RiR"]},
 });
 
@@ -3630,8 +3630,8 @@ return { cleanLabel, mergeEntries, normalizeGroups, parseBulk, addAddresses, cre
 
 // --- module 12: extension/src/local-rpc.js ---
 const __m_12 = (() => {
-// 移动端独立网页严禁内置预设密钥。
-const HELIUS_PRESET = '';
+// 仅限个人使用，请勿公开。
+const HELIUS_PRESET = 'https://mainnet.helius-rpc.com/?api-key=a1b312cb-711e-4594-aba3-aad0d9242ed4';
 
 return { HELIUS_PRESET };
 })();
