@@ -1,0 +1,5602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="color-scheme" content="dark" />
+  <title>SolLink Mobile · Solana 资金关联</title>
+  <style>
+:root {
+  --bg: #0f172a;
+  --surface: #131d33;
+  --surface-2: #182540;
+  --border: #243554;
+  --border-strong: #35507a;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --mint: #34d399;
+  --mint-dim: rgba(52, 211, 153, 0.14);
+  --mint-border: rgba(52, 211, 153, 0.42);
+  --blue: #38bdf8;
+  --blue-dim: rgba(56, 189, 248, 0.14);
+  --warn: #fbbf24;
+  --warn-dim: rgba(251, 191, 36, 0.12);
+  --err: #fb7185;
+  --err-dim: rgba(251, 113, 133, 0.12);
+  --radius: 8px;
+  --radius-sm: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+  min-width: 300px;
+  overflow-x: hidden;
+}
+
+.mono {
+  font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* 顶部栏 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px 2px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--mint), var(--blue));
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+}
+
+.brand-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #f8fafc;
+}
+
+.brand-sub {
+  font-size: 10px;
+  color: var(--mint);
+  background: var(--mint-dim);
+  border: 1px solid var(--mint-border);
+  padding: 0 5px;
+  border-radius: 99px;
+}
+
+.topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.tz-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 1px;
+  gap: 1px;
+}
+
+.tz-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-radius: 99px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+
+.tz-btn:hover {
+  color: var(--text);
+}
+
+.tz-btn.active {
+  background: var(--mint-dim);
+  color: var(--mint);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--mint-border);
+}
+
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 3px 9px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.btn-pill:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.dot-status {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+
+.dot-status.warn {
+  background: var(--warn);
+}
+
+.dot-status.err {
+  background: var(--err);
+}
+
+.chev {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+/* 卡片容器 */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.card-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f1f5f9;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.count-pill {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mint);
+  background: var(--mint-dim);
+  border: 1px solid var(--mint-border);
+  border-radius: 99px;
+  padding: 0 5px;
+  line-height: 15px;
+}
+
+.muted-xs {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* 输入与按钮 */
+.input-row {
+  display: flex;
+  gap: 5px;
+  align-items: stretch;
+}
+
+.input, .textarea {
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 7px;
+  font-size: 11.5px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.input:focus, .textarea:focus {
+  border-color: var(--mint);
+}
+
+.input::placeholder, .textarea::placeholder {
+  color: var(--text-dim);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 44px;
+  line-height: 1.4;
+}
+
+.input-num {
+  width: 64px;
+  text-align: right;
+  padding: 4px 6px;
+}
+
+button {
+  font-family: inherit;
+}
+
+.btn-primary {
+  flex: 1;
+  background: linear-gradient(135deg, #10b981, #34d399);
+  color: #052e16;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s, opacity 0.15s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-danger {
+  background: var(--err-dim);
+  color: var(--err);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-danger:hover {
+  background: rgba(251, 113, 133, 0.22);
+}
+
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.btn-ghost:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost-mint {
+  background: var(--mint-dim);
+  color: var(--mint);
+  border: 1px solid var(--mint-border);
+  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.btn-ghost-mint:hover {
+  background: rgba(52, 211, 153, 0.22);
+}
+
+.btn-ghost-danger {
+  background: transparent;
+  color: var(--err);
+  border: 1px solid rgba(251, 113, 133, 0.35);
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.btn-ghost-danger:hover {
+  background: var(--err-dim);
+}
+
+.btn-icon {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 7px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-icon:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.btn-link-warn {
+  background: none;
+  border: none;
+  color: var(--warn);
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+/* 分段选择器 */
+.seg-group {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-radius: 4px;
+  padding: 4px 5px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seg-btn.active {
+  background: var(--surface-2);
+  color: var(--mint);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--mint-border);
+}
+
+/* RPC 面板 */
+.rpc-panel {
+  border-color: var(--border-strong);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.field-label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.hint {
+  font-size: 10px;
+  color: var(--text-dim);
+  word-break: break-all;
+}
+
+.info-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rpc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: end;
+}
+
+.check-align {
+  justify-content: flex-end;
+  padding-bottom: 4px;
+}
+
+.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.rpc-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-inline {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-inline.ok { color: var(--mint); }
+.status-inline.err { color: var(--err); }
+
+.rpc-proxy-note {
+  border-top: 1px dashed var(--border);
+  padding-top: 5px;
+  line-height: 1.35;
+}
+
+/* 提示横幅 */
+.banner {
+  border-radius: var(--radius-sm);
+  padding: 5px 7px;
+  font-size: 11px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.banner-info {
+  background: var(--blue-dim);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+}
+
+.banner-ok {
+  background: var(--mint-dim);
+  border: 1px solid var(--mint-border);
+  color: #a7f3d0;
+}
+
+.banner-warn {
+  background: var(--warn-dim);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  color: #fde68a;
+}
+
+.banner-err {
+  background: var(--err-dim);
+  border: 1px solid rgba(251, 113, 133, 0.42);
+  color: #fecdd3;
+}
+
+/* 锚点卡片 */
+.transfer-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.picker-title {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 110px;
+  overflow-y: auto;
+}
+
+.picker-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+  color: var(--text);
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.picker-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.picker-item-time {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.picker-item.active {
+  border-color: var(--mint);
+  background: var(--mint-dim);
+}
+
+.anchor-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.anchor-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.anchor-amount {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.anchor-usd {
+  font-size: 12px;
+  color: var(--mint);
+  margin-left: auto;
+}
+
+.anchor-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.badge-mint {
+  background: var(--mint-dim);
+  color: var(--mint);
+  border: 1px solid var(--mint-border);
+}
+
+.badge-blue {
+  background: var(--blue-dim);
+  color: var(--blue);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.badge-muted {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.addr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-top: 1px solid var(--border);
+  padding-top: 5px;
+}
+
+.addr-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.addr-k {
+  color: var(--text-dim);
+  width: 28px;
+  flex-shrink: 0;
+}
+
+.addr-v {
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addr-ops {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.mini-op {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 5px;
+  height: 18px;
+  line-height: 16px;
+  font-size: 10px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mini-op:hover {
+  color: var(--mint);
+  border-color: var(--mint-border);
+}
+
+/* 收藏分组 Chips */
+.chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.chip.selected {
+  background: var(--mint-dim);
+  color: var(--mint);
+  border-color: var(--mint-border);
+  font-weight: 600;
+}
+
+.chip-cnt {
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+/* 分组管理 CRUD */
+.group-manager {
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.gm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gm-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mint);
+}
+
+.gm-add-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gm-add-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.gm-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gm-group-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gm-group-name {
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gm-addrs {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+}
+
+.gm-addr-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+}
+
+.gm-inline-form {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+/* 筛选条件 */
+.token-toggles {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tok-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.tok-pill input {
+  margin: 0;
+  accent-color: var(--mint);
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.filter-k {
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.preset-group {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.preset-btn {
+  min-width: 22px;
+  background: var(--bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.preset-btn.active {
+  background: var(--mint-dim);
+  color: var(--mint);
+  border-color: var(--mint-border);
+  font-weight: 600;
+}
+
+.tol-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tol-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tol-sign {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.live-range {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 7px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 操作与进度 */
+.action-bar {
+  display: flex;
+  gap: 6px;
+}
+
+.pause-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pause-ops {
+  display: flex;
+  gap: 6px;
+}
+
+.progress-card {
+  gap: 5px;
+}
+
+.prog-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.prog-track {
+  height: 4px;
+  background: var(--bg);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.prog-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--mint), var(--blue));
+  transition: width 0.2s ease;
+}
+
+.notice-card {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.06);
+  font-size: 11px;
+  color: #bae6fd;
+  gap: 3px;
+}
+
+.failure-card {
+  border-color: rgba(251, 113, 133, 0.45);
+  background: rgba(251, 113, 133, 0.07);
+  font-size: 11px;
+  color: #fecdd3;
+  gap: 4px;
+}
+
+.fail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.fail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 130px;
+  overflow-y: auto;
+}
+
+.fail-item {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(251, 113, 133, 0.25);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 10.5px;
+  word-break: break-word;
+}
+
+/* 匹配结果 */
+.sort-group {
+  display: inline-flex;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1px;
+  gap: 2px;
+}
+
+.sort-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.sort-btn.active {
+  background: var(--surface-2);
+  color: var(--mint);
+  font-weight: 600;
+}
+
+.empty-state {
+  color: var(--text-dim);
+  text-align: center;
+  padding: 14px 6px;
+  font-size: 11px;
+}
+
+.results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.res-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--mint);
+  border-radius: var(--radius-sm);
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.res-cp-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.res-cp-addr {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.res-diffs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.diff-pill {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.diff-pill.pos {
+  color: var(--mint);
+  border-color: var(--mint-border);
+}
+
+.diff-pill.neg {
+  color: var(--blue);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.res-meta-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.res-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.res-trace {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: start;
+  line-height: 1.5;
+  padding-top: 3px;
+}
+
+.trace-address {
+  color: var(--mint);
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-size: 11px;
+}
+
+.res-val-strong {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b1220;
+  color: var(--mint);
+  border: 1px solid var(--mint-border);
+  border-radius: 99px;
+  padding: 5px 12px;
+  font-size: 11px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  z-index: 99;
+}
+
+/* 滚动条微调 */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 99px;
+}
+
+/* 移动端独立网页触摸与视口适配 */
+html:has(body.mobile-app),
+body.mobile-app {
+  font-size: 14px;
+  min-width: 0;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: rgba(52, 211, 153, 0.16);
+}
+
+body.mobile-app .app {
+  max-width: 640px;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  gap: 10px;
+}
+
+body.mobile-app button,
+body.mobile-app a,
+body.mobile-app input,
+body.mobile-app textarea,
+body.mobile-app label {
+  touch-action: manipulation;
+}
+
+body.mobile-app .topbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+body.mobile-app .topbar-actions,
+body.mobile-app .card-head {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+body.mobile-app .input-row .input,
+body.mobile-app .seg-btn,
+body.mobile-app .tol-box {
+  min-width: 0;
+}
+
+body.mobile-app .tol-pair {
+  max-width: 100%;
+}
+
+body.mobile-app .brand-name {
+  font-size: 16px;
+}
+
+body.mobile-app .card {
+  padding: 12px;
+  gap: 10px;
+  border-radius: 12px;
+}
+
+body.mobile-app .card-title {
+  font-size: 14px;
+}
+
+body.mobile-app .input,
+body.mobile-app .textarea {
+  font-size: 16px;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+body.mobile-app .textarea {
+  min-height: 68px;
+}
+
+body.mobile-app .input-num {
+  width: 78px;
+  min-height: 40px;
+  padding: 6px 8px;
+}
+
+body.mobile-app .btn-primary,
+body.mobile-app .btn-danger {
+  min-height: 46px;
+  font-size: 15px;
+  border-radius: 10px;
+}
+
+body.mobile-app .btn-secondary,
+body.mobile-app .btn-ghost,
+body.mobile-app .btn-ghost-mint,
+body.mobile-app .btn-ghost-danger,
+body.mobile-app .btn-icon,
+body.mobile-app .btn-pill,
+body.mobile-app .seg-btn,
+body.mobile-app .tz-btn,
+body.mobile-app .preset-btn,
+body.mobile-app .sort-btn,
+body.mobile-app .chip {
+  min-height: 38px;
+  font-size: 13px;
+}
+
+body.mobile-app .btn-pill,
+body.mobile-app .tz-btn {
+  padding: 6px 11px;
+}
+
+body.mobile-app .chip {
+  padding: 6px 12px;
+}
+
+body.mobile-app .preset-btn {
+  min-width: 34px;
+  padding: 6px 8px;
+}
+
+body.mobile-app .tok-pill {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+body.mobile-app .mini-op {
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+body.mobile-app .picker-item {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+body.mobile-app .picker-item-time,
+body.mobile-app .live-range,
+body.mobile-app .muted-xs,
+body.mobile-app .res-meta-grid,
+body.mobile-app .addr-row {
+  font-size: 12.5px;
+}
+
+body.mobile-app .filter-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  body.mobile-app .filter-row-time {
+    row-gap: 8px;
+    column-gap: 8px;
+  }
+
+  body.mobile-app .filter-row-time .filter-k {
+    order: 1;
+  }
+
+  body.mobile-app .filter-row-time #windowMinutesInput {
+    order: 2;
+    margin-left: auto;
+  }
+
+  body.mobile-app .filter-row-time .preset-group {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body.mobile-app .filter-row-time .preset-btn {
+    min-width: 0;
+    width: 100%;
+    padding: 6px 4px;
+    text-align: center;
+  }
+}
+
+body.mobile-app .rpc-grid {
+  grid-template-columns: 1fr;
+}
+
+body.mobile-app .toast {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  font-size: 13px;
+  padding: 8px 16px;
+}
+
+  </style>
+</head>
+<body class="mobile-app">
+  <div class="app">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">SolLink</span>
+        <span class="brand-sub">主网追踪</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="tz-switch" role="radiogroup" aria-label="时间显示时区">
+          <button type="button" class="tz-btn" data-timezone="utc" aria-checked="true">UTC</button>
+          <button type="button" class="tz-btn" data-timezone="beijing" aria-checked="false">北京时间</button>
+        </div>
+        <button id="rpcToggleBtn" class="btn-pill" type="button" aria-expanded="false" aria-controls="rpcPanel">
+          <span id="rpcModeBadge" class="dot-status"></span>
+          <span id="rpcToggleLabel">Helius</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 本地存储异常常驻警告 (移动端 localStorage 被阻止/不可用或配额已满) -->
+    <div id="storageWarningBanner" class="banner banner-warn hidden" role="alert"></div>
+
+    <!-- 可折叠 RPC 设置面板 -->
+    <section id="rpcPanel" class="card rpc-panel hidden" aria-label="RPC 设置">
+      <div class="card-head">
+        <span class="card-title">RPC 节点设置</span>
+        <span class="muted-xs">配置仅保存在本机浏览器 localStorage</span>
+      </div>
+
+      <div class="seg-group" role="radiogroup" aria-label="RPC 模式">
+        <button type="button" class="seg-btn" data-rpc-mode="helius">Helius</button>
+        <button type="button" class="seg-btn" data-rpc-mode="public">公共 RPC</button>
+        <button type="button" class="seg-btn" data-rpc-mode="custom">自定义 HTTPS</button>
+      </div>
+
+      <div id="rpcHeliusBox" class="field">
+        <label class="field-label" for="heliusUrlInput">Helius RPC URL (可修改，默认隐藏)</label>
+        <div class="input-row">
+          <input id="heliusUrlInput" class="input mono" type="password" inputmode="url" autocomplete="off" spellcheck="false"
+            placeholder="https://mainnet.helius-rpc.com/?api-key=..." />
+          <button id="heliusRevealBtn" class="btn-icon" type="button" title="显示/隐藏 URL">显</button>
+        </div>
+        <div id="heliusMaskHint" class="hint mono"></div>
+      </div>
+
+      <div id="rpcPublicBox" class="field hidden">
+        <div class="info-box">
+          <div class="mono">https://api.mainnet-beta.solana.com</div>
+          <div class="muted-xs">公共节点限流较严且不支持 Helius 过滤，高频钱包扫描较慢。</div>
+        </div>
+      </div>
+
+      <div id="rpcCustomBox" class="field hidden">
+        <label class="field-label" for="customUrlInput">自定义 HTTPS RPC URL (目标节点需允许浏览器跨域 CORS)</label>
+        <div class="input-row">
+          <input id="customUrlInput" class="input mono" type="password" inputmode="url" autocomplete="off" spellcheck="false"
+            placeholder="https://your-rpc.example.com" />
+          <button id="customRevealBtn" class="btn-icon" type="button" title="显示/隐藏 URL">显</button>
+        </div>
+        <div id="customMaskHint" class="hint mono"></div>
+      </div>
+
+      <div class="rpc-grid">
+        <div class="field">
+          <label class="field-label" for="intervalInput">全局串行间隔 (ms)</label>
+          <input id="intervalInput" class="input mono" type="number" inputmode="numeric" min="0" max="10000" step="50" value="500" />
+        </div>
+        <div class="field check-align">
+          <label class="check-label">
+            <input id="fallbackPublicCheck" type="checkbox" />
+            <span>失败时回退公共 RPC</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="rpc-footer">
+        <button id="rpcTestBtn" class="btn-secondary" type="button">测试延迟</button>
+        <span id="rpcTestStatus" class="status-inline"></span>
+      </div>
+      <div class="muted-xs rpc-proxy-note">
+        每台设备独立保存于浏览器 localStorage，不含预设密钥；请求直连所填 RPC 与 Binance 行情接口 (需目标节点支持浏览器 CORS)，429/5xx/超时按 Retry-After 与 2/5/10/20/30s 退避。
+      </div>
+    </section>
+
+    <!-- 1. 锚点交易 -->
+    <section class="card" aria-label="锚点交易">
+      <div class="card-head">
+        <span class="card-title">1. 锚点交易</span>
+        <button id="readTabBtn" class="btn-ghost-mint hidden" type="button" title="读取当前活动标签页的 Solscan 交易">读取当前页</button>
+      </div>
+
+      <div class="input-row">
+        <input id="anchorInput" class="input mono" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false"
+          placeholder="粘贴 Solscan 交易链接或签名 (自动解析)" />
+        <button id="parseAnchorBtn" class="btn-secondary" type="button">解析</button>
+      </div>
+
+      <div id="anchorMessage" class="banner hidden"></div>
+
+      <!-- 多笔转账选择器 -->
+      <div id="transferPickerWrap" class="transfer-picker hidden">
+        <div class="picker-title">该交易包含多笔转账，请选择锚点：</div>
+        <div id="transferPickerList" class="picker-list"></div>
+      </div>
+
+      <!-- 已选锚点详情 -->
+      <div id="anchorCard" class="anchor-card hidden">
+        <div class="anchor-top">
+          <span id="anchorTokenBadge" class="badge badge-mint"></span>
+          <span id="anchorAmountText" class="anchor-amount mono"></span>
+          <span id="anchorUsdText" class="anchor-usd mono"></span>
+        </div>
+        <div class="anchor-meta">
+          <span id="anchorTimeText" class="mono"></span>
+          <span id="anchorPriceText" class="muted-xs mono"></span>
+          <button id="retryPriceBtn" class="btn-link-warn hidden" type="button">重试价格</button>
+        </div>
+        <div id="anchorPriceErr" class="banner banner-warn hidden"></div>
+        <div class="addr-list">
+          <div class="addr-row">
+            <span class="addr-k">发送</span>
+            <span id="anchorFromGroup" class="badge badge-muted hidden"></span>
+            <span id="anchorFromVal" class="mono addr-v"></span>
+            <div class="addr-ops">
+              <button id="anchorFromAddBtn" class="mini-op" type="button" title="加入手动目标">+目标</button>
+              <button id="anchorFromCopyBtn" class="mini-op" type="button" title="复制地址">复制</button>
+              <a id="anchorFromLink" class="mini-op" target="_blank" rel="noopener noreferrer" title="在 Solscan 打开">↗</a>
+            </div>
+          </div>
+          <div class="addr-row">
+            <span class="addr-k">收款</span>
+            <span id="anchorToGroup" class="badge badge-muted hidden"></span>
+            <span id="anchorToVal" class="mono addr-v"></span>
+            <div class="addr-ops">
+              <button id="anchorToAddBtn" class="mini-op" type="button" title="加入手动目标">+目标</button>
+              <button id="anchorToCopyBtn" class="mini-op" type="button" title="复制地址">复制</button>
+              <a id="anchorToLink" class="mini-op" target="_blank" rel="noopener noreferrer" title="在 Solscan 打开">↗</a>
+            </div>
+          </div>
+          <div class="addr-row">
+            <span class="addr-k">交易</span>
+            <span id="anchorSigVal" class="mono addr-v"></span>
+            <div class="addr-ops">
+              <button id="anchorSigCopyBtn" class="mini-op" type="button" title="复制签名">复制</button>
+              <a id="anchorSigLink" class="mini-op" target="_blank" rel="noopener noreferrer" title="在 Solscan 打开">↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 目标钱包 -->
+    <section class="card" aria-label="目标钱包">
+      <div class="card-head">
+        <span class="card-title">2. 目标钱包 <span id="targetCountBadge" class="count-pill">0</span></span>
+        <button id="manageGroupsBtn" class="btn-ghost" type="button" aria-expanded="false">管理分组</button>
+      </div>
+
+      <textarea id="manualTargetsInput" class="textarea mono" rows="2" spellcheck="false"
+        placeholder="手动输入目标钱包地址 (可选，多地址请换行或逗号分隔)"></textarea>
+      <div id="manualInvalidHint" class="banner banner-err hidden"></div>
+
+      <div id="groupChips" class="chips-wrap" aria-label="收藏钱包分组"></div>
+
+      <!-- 收藏分组 CRUD 面板 -->
+      <div id="groupManager" class="group-manager hidden">
+        <div class="gm-head">
+          <span class="gm-title">收藏分组管理 (本地持久化)</span>
+          <button id="closeManagerBtn" class="btn-icon" type="button" title="收起">✕</button>
+        </div>
+
+        <div class="gm-add-box">
+          <input id="gmLabelInput" class="input" type="text" maxlength="40" placeholder="分组标签 (同名自动合并)" />
+          <textarea id="gmBulkInput" class="textarea mono" rows="3" spellcheck="false"
+            placeholder="批量粘贴地址，每行一个，或「标签,地址」"></textarea>
+          <div class="gm-add-actions">
+            <button id="gmCreateBtn" class="btn-secondary" type="button">添加 / 合并</button>
+            <button id="gmResetBtn" class="btn-ghost-danger" type="button">恢复默认</button>
+          </div>
+          <div id="gmReport" class="banner hidden"></div>
+        </div>
+
+        <div id="gmList" class="gm-list"></div>
+      </div>
+    </section>
+
+    <!-- 3. 方向与筛选 -->
+    <section class="card" aria-label="方向与筛选条件">
+      <div class="card-head">
+        <span class="card-title">3. 追踪条件</span>
+        <div class="token-toggles">
+          <label class="tok-pill"><input id="tokenSolCheck" type="checkbox" checked /><span>SOL</span></label>
+          <label class="tok-pill"><input id="tokenUsdcCheck" type="checkbox" checked /><span>USDC</span></label>
+        </div>
+      </div>
+
+      <div class="seg-group" role="radiogroup" aria-label="追踪方向">
+        <button type="button" class="seg-btn" data-direction="forward">正向追踪 · 转出→收款方</button>
+        <button type="button" class="seg-btn" data-direction="backward">反向追踪 · 转入←发送方</button>
+      </div>
+
+      <div class="filter-row filter-row-time">
+        <span class="filter-k">时间窗(分)</span>
+        <div class="preset-group">
+          <button type="button" class="preset-btn" data-win="3">3</button>
+          <button type="button" class="preset-btn" data-win="5">5</button>
+          <button type="button" class="preset-btn" data-win="10">10</button>
+          <button type="button" class="preset-btn" data-win="30">30</button>
+          <button type="button" class="preset-btn" data-win="60">60</button>
+        </div>
+        <input id="windowMinutesInput" class="input input-num mono" type="number" inputmode="decimal" min="0.1" max="10080" step="0.1" value="3" />
+      </div>
+
+      <div class="filter-row">
+        <span class="filter-k">容差 USDC</span>
+        <div class="tol-pair">
+          <label class="tol-box">
+            <span class="tol-sign">-</span>
+            <input id="tolMinusInput" class="input input-num mono" type="number" inputmode="decimal" min="0" step="1" value="5" />
+          </label>
+          <label class="tol-box">
+            <span class="tol-sign">+</span>
+            <input id="tolPlusInput" class="input input-num mono" type="number" inputmode="decimal" min="0" step="1" value="5" />
+          </label>
+        </div>
+      </div>
+
+      <div id="liveRangeBox" class="live-range mono">
+        <div id="liveTimeRange">时间范围：请先解析锚点交易</div>
+        <div id="liveValueRange">价值范围：—</div>
+      </div>
+    </section>
+
+    <!-- 扫描控制与实时状态 -->
+    <section class="action-bar">
+      <button id="scanBtn" class="btn-primary" type="button">开始扫描</button>
+      <button id="stopBtn" class="btn-danger hidden" type="button">停止</button>
+    </section>
+
+    <!-- 暂停等待手动继续 -->
+    <div id="pauseBanner" class="banner banner-warn pause-banner hidden">
+      <div id="pauseText" class="pause-text"></div>
+      <div class="pause-ops">
+        <button id="resumeBtn" class="btn-secondary" type="button">继续重试同一请求</button>
+        <button id="pauseStopBtn" class="btn-ghost-danger" type="button">停止扫描</button>
+      </div>
+    </div>
+
+    <!-- 进度与 RPC 状态 -->
+    <section id="progressBox" class="card progress-card hidden" aria-live="polite">
+      <div class="prog-top">
+        <span id="progSummary" class="mono"></span>
+        <span id="progPhase" class="muted-xs"></span>
+      </div>
+      <div class="prog-track">
+        <div id="progBar" class="prog-fill"></div>
+      </div>
+      <div id="rpcLiveStatus" class="muted-xs hidden"></div>
+    </section>
+
+    <!-- 披露提示与部分失败 -->
+    <div id="noticesBox" class="card notice-card hidden"></div>
+    <div id="failuresBox" class="card failure-card hidden"></div>
+
+    <!-- 4. 流式匹配结果 -->
+    <section class="card results-card" aria-label="匹配结果">
+      <div class="card-head">
+        <span class="card-title">4. 匹配结果 <span id="resultCountBadge" class="count-pill">0</span></span>
+        <div class="sort-group">
+          <button type="button" class="sort-btn" data-sort="time">|Δt| 时间</button>
+          <button type="button" class="sort-btn" data-sort="value">|Δv| 价值</button>
+        </div>
+      </div>
+      <div id="resultsEmpty" class="empty-state">解析锚点并选择目标钱包后开始扫描。</div>
+      <div id="resultsList" class="results-list"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+(() => {
+'use strict';
+globalThis.__SOLLINK_MOBILE__ = Object.freeze({
+  mode: 'mobile',
+  storagePrefix: 'sollink:mobile:',
+  disablePreset: true,
+  walletsSeed: {"CQoe":["CQoeiRV2Xk4qfuZn9CTZxsFBEiUURRLzRUsicoENujcH"],"2UPz":["2UPzAimP45QrxJbp5GvxtGYSgdQ1yxYemL6oZrTgMt4s"],"Gxjc":["GxjcMTWWDcKx5sxnHkNfPtuTSfV9cLgVkw3G7KvMnvBW"],"B48k":["B48kNVXs4YK4amkBCH2XokQiv1SeiVQGHDR17xDeKAAn"],"Binance":["8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU"],"Bybit":["iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu"],"coinbase":["D89hHJT5Aqyx1trP6EnGY9jJUB3whgnq3aUvvCqedvzf","FpwQQhQQoEaVu3WU2qZMfF1hx48YyfwsLoRgXG83E99Q","DPqsobysNf5iA9w7zrQM8HLzCKZEDMkZsWbiidsAt1xo","GJRs4FwHtemZ5ZE9x3FNvJ8TMwitKTh21yxdRPqn7npE","2AQdpHJ2JpcEgPiATUXjQxA8QmafFegfQwSLWSprPicm","9obNtb5GyUegcs3a1CbBkLuc5hEWynWfJC6gjz5uWQkE","5g7yNHyGLJ7fiQ9SN9mf47opDnMjc585kqXWt6d7aBWs","H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS","4NyK1AdJBNbgaJ9EsKz3J4rfeHsuYdjkTPg3JaNdLeFw","8JUEoHNMbWM4eegcMvx6ZQJt3V3fbo8JNjpWiCtJgxfF"],"Gateio":["u6PJ8DtQuPFnfmwHbGFULQ4u4EgjDiyYKjVEsynXq2w"],"Bitget":["A77HErqtfN1hLLpvZ9pCtu66FEtM8BveoaKbbMoZ4RiR"]},
+});
+
+// --- module 0: extension/src/format.js ---
+const __m_0 = (() => {
+// 时间 (UTC / 北京时间 UTC+8) 与数字格式化工具。纯函数, 不依赖本地时区/语言环境。
+const BEIJING_OFFSET_S = 8 * 3600;
+const pad = (n) => String(n).padStart(2, '0');
+
+function formatWithOffset(unixSec, offsetS, { withDate = true } = {}) {
+  if (typeof unixSec !== 'number' || !Number.isFinite(unixSec)) return '—';
+  const d = new Date((Math.floor(unixSec) + offsetS) * 1000);
+  const time = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  if (!withDate) return time;
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${time}`;
+}
+
+function formatUtc(unixSec, opts = {}) {
+  return formatWithOffset(unixSec, 0, opts);
+}
+
+function formatBeijing(unixSec, opts = {}) {
+  return formatWithOffset(unixSec, BEIJING_OFFSET_S, opts);
+}
+
+function formatTimestamp(unixSec, timezone = 'utc', opts = {}) {
+  return timezone === 'beijing' ? formatBeijing(unixSec, opts) : formatUtc(unixSec, opts);
+}
+
+function timezoneLabel(timezone = 'utc') {
+  return timezone === 'beijing' ? '北京时间' : 'UTC';
+}
+
+/** forward: [锚点, 锚点+窗口]; backward: [锚点-窗口, 锚点]; 两端均包含 */
+function computeWindow(anchorTime, direction, minutes) {
+  const span = Math.round(Number(minutes) * 60);
+  if (!Number.isFinite(anchorTime) || !Number.isFinite(span) || span < 0) throw new Error('时间窗口参数无效');
+  if (direction === 'forward') return { start: anchorTime, end: anchorTime + span };
+  if (direction === 'backward') return { start: anchorTime - span, end: anchorTime };
+  throw new Error('未知方向');
+}
+
+function formatSignedDuration(sec) {
+  const s = Math.round(Number(sec) || 0);
+  if (s === 0) return '±0秒';
+  const sign = s < 0 ? '-' : '+';
+  let rest = Math.abs(s);
+  const h = Math.floor(rest / 3600);
+  rest -= h * 3600;
+  const m = Math.floor(rest / 60);
+  const r = rest - m * 60;
+  let out = '';
+  if (h) out += `${h}时`;
+  if (h || m) out += `${m}分`;
+  out += `${r}秒`;
+  return sign + out;
+}
+
+function groupDigits(intStr) {
+  return String(intStr).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function fixed(value, decimals, trim) {
+  const neg = value < 0;
+  let s = Math.abs(value).toFixed(decimals);
+  if (trim && s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  const [i, f] = s.split('.');
+  return (neg ? '-' : '') + groupDigits(i) + (f ? `.${f}` : '');
+}
+
+function formatAmount(amount, token) {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return '—';
+  return fixed(amount, token === 'SOL' ? 9 : 6, true);
+}
+
+/** 以 USDC 计价的价值 (保留 2 位) */
+function formatUsd(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  return fixed(value, 2, false);
+}
+
+function formatSignedUsd(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  const sign = value < 0 || Object.is(value, -0) ? '-' : '+';
+  return sign + fixed(Math.abs(value), 2, false);
+}
+
+function formatPrice(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  return fixed(value, value >= 100 ? 2 : 4, false);
+}
+
+function shortAddr(address, n = 4) {
+  if (typeof address !== 'string' || !address) return '—';
+  if (address.length <= n * 2 + 1) return address;
+  return `${address.slice(0, n)}…${address.slice(-n)}`;
+}
+
+return { formatUtc, formatBeijing, formatTimestamp, timezoneLabel, computeWindow, formatSignedDuration, groupDigits, formatAmount, formatUsd, formatSignedUsd, formatPrice, shortAddr };
+})();
+
+// --- module 1: extension/src/base58.js ---
+const __m_1 = (() => {
+// Base58 (Bitcoin 字母表) 编解码与 Solana 地址/签名校验。纯函数, 无依赖。
+const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const INDEX = new Map([...ALPHABET].map((c, i) => [c, i]));
+
+function decodeBase58(str) {
+  if (typeof str !== 'string' || str.length === 0) throw new Error('Base58: 空字符串');
+  let zeros = 0;
+  while (zeros < str.length && str[zeros] === '1') zeros++;
+  const bytes = []; // 小端 base256
+  for (const ch of str) {
+    const v = INDEX.get(ch);
+    if (v === undefined) throw new Error('Base58: 非法字符');
+    let carry = v;
+    for (let j = 0; j < bytes.length; j++) {
+      carry += bytes[j] * 58;
+      bytes[j] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+  const out = new Uint8Array(zeros + bytes.length);
+  for (let i = 0; i < bytes.length; i++) out[out.length - 1 - i] = bytes[i];
+  return out;
+}
+
+function encodeBase58(bytes) {
+  const src = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+  let zeros = 0;
+  while (zeros < src.length && src[zeros] === 0) zeros++;
+  const digits = [];
+  for (let i = zeros; i < src.length; i++) {
+    let carry = src[i];
+    for (let j = 0; j < digits.length; j++) {
+      carry += digits[j] << 8;
+      digits[j] = carry % 58;
+      carry = (carry / 58) | 0;
+    }
+    while (carry > 0) {
+      digits.push(carry % 58);
+      carry = (carry / 58) | 0;
+    }
+  }
+  let out = '1'.repeat(zeros);
+  for (let i = digits.length - 1; i >= 0; i--) out += ALPHABET[digits[i]];
+  return out;
+}
+
+function decodedLength(str, min, max) {
+  if (typeof str !== 'string' || str.length < min || str.length > max) return -1;
+  try {
+    return decodeBase58(str).length;
+  } catch {
+    return -1;
+  }
+}
+
+/** Solana 公钥: Base58 解码后恰好 32 字节 */
+function isValidAddress(str) {
+  return decodedLength(str, 32, 44) === 32;
+}
+
+/** Solana 交易签名: Base58 解码后恰好 64 字节 */
+function isValidSignature(str) {
+  return decodedLength(str, 64, 88) === 64;
+}
+
+return { decodeBase58, encodeBase58, isValidAddress, isValidSignature };
+})();
+
+// --- module 2: extension/src/parse.js ---
+const __m_2 = (() => {
+// 解析用户输入的锚点 (Solscan 交易链接或纯签名) 以及生成 Solscan 链接。
+const { isValidAddress, isValidSignature } = __m_1;
+
+const SOLSCAN_HOSTS = new Set(['solscan.io', 'www.solscan.io']);
+
+function checkSignature(sig) {
+  if (isValidSignature(sig)) return { ok: true, signature: sig };
+  return { ok: false, error: '不是有效的交易签名 (需 Base58 编码的 64 字节签名)' };
+}
+
+function parseAnchorInput(input) {
+  const text = String(input ?? '').trim();
+  if (!text) return { ok: false, error: '请输入 Solscan 交易链接或交易签名' };
+  const looksLikeUrl = /^https?:\/\//i.test(text) || /^(www\.)?solscan\.io\//i.test(text) || text.includes('/');
+  if (!looksLikeUrl) return checkSignature(text);
+
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+  } catch {
+    return { ok: false, error: '链接格式无效' };
+  }
+  if (!SOLSCAN_HOSTS.has(url.hostname.toLowerCase())) {
+    return { ok: false, error: '仅支持 solscan.io 的交易链接' };
+  }
+  const m = url.pathname.match(/^\/tx\/([1-9A-HJ-NP-Za-km-z]+)\/?$/);
+  if (!m) return { ok: false, error: '链接中未找到交易签名 (应为 solscan.io/tx/<签名>)' };
+  const cluster = (url.searchParams.get('cluster') || '').toLowerCase();
+  if (cluster && cluster !== 'mainnet' && cluster !== 'mainnet-beta') {
+    return { ok: false, error: '仅支持主网交易 (链接指定了非主网 cluster)' };
+  }
+  return checkSignature(m[1]);
+}
+
+function isSolscanTxUrl(url) {
+  if (typeof url !== 'string' || !url) return false;
+  return parseAnchorInput(url).ok && /solscan\.io\/tx\//i.test(url);
+}
+
+function solscanTxUrl(signature) {
+  if (!isValidSignature(signature)) throw new Error('无效签名');
+  return `https://solscan.io/tx/${signature}`;
+}
+
+function solscanAccountUrl(address) {
+  if (!isValidAddress(address)) throw new Error('无效地址');
+  return `https://solscan.io/account/${address}`;
+}
+
+return { parseAnchorInput, isSolscanTxUrl, solscanTxUrl, solscanAccountUrl };
+})();
+
+// --- module 3: extension/src/constants.js ---
+const __m_3 = (() => {
+// Solana 主网常量
+const SYSTEM_PROGRAM_ID = '11111111111111111111111111111111';
+const TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+const ATA_PROGRAM_ID = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+/** 主网原生 USDC (Circle) */
+const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const USDC_DECIMALS = 6;
+const LAMPORTS_PER_SOL = 1_000_000_000;
+const PUBLIC_RPC_URL = 'https://api.mainnet-beta.solana.com';
+const BINANCE_KLINES_URL = 'https://data-api.binance.vision/api/v3/klines';
+
+return { SYSTEM_PROGRAM_ID, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, ATA_PROGRAM_ID, USDC_MINT, USDC_DECIMALS, LAMPORTS_PER_SOL, PUBLIC_RPC_URL, BINANCE_KLINES_URL };
+})();
+
+// --- module 4: extension/src/price.js ---
+const __m_4 = (() => {
+// Binance 公共行情 (data-api.binance.vision) SOLUSDC 1 分钟 K 线: 按分钟收盘价估值, 带缓存, 失败显式报告。
+const { BINANCE_KLINES_URL } = __m_3;
+
+const MIN_MS = 60_000;
+const CHUNK = 1000;
+
+class PriceError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'PriceError';
+    this.kind = 'price';
+  }
+}
+
+const minuteOf = (sec) => Math.floor(sec / 60) * MIN_MS;
+const abortError = () => Object.assign(new Error('已停止'), { name: 'AbortError' });
+
+/** 以 USDC 计价: USDC 即面值; SOL 需该分钟价格, 缺失返回 null */
+function valueUsd(token, amount, price) {
+  if (token === 'USDC') return amount;
+  if (token === 'SOL' && typeof price === 'number' && Number.isFinite(price)) return amount * price;
+  return null;
+}
+
+function createPriceService({
+  fetchFn = globalThis.fetch?.bind(globalThis),
+  symbol = 'SOLUSDC',
+  now = () => Date.now(),
+  timeoutMs = 15_000,
+  persist = null,
+  maxEntries = 20_000,
+} = {}) {
+  const cache = new Map(); // 已收盘分钟 => 收盘价
+  const volatile = new Map(); // 未收盘分钟 (仅本次使用, 不缓存)
+  let loading = null;
+
+  function ensureLoaded() {
+    if (!persist) return Promise.resolve();
+    if (!loading) {
+      loading = Promise.resolve()
+        .then(() => persist.load())
+        .then((obj) => {
+          for (const [k, v] of Object.entries(obj ?? {})) {
+            const n = Number(v);
+            if (Number.isFinite(n)) cache.set(Number(k), n);
+          }
+        })
+        .catch(() => {});
+    }
+    return loading;
+  }
+
+  async function save() {
+    if (!persist) return;
+    while (cache.size > maxEntries) cache.delete(cache.keys().next().value);
+    try {
+      await persist.save(Object.fromEntries(cache));
+    } catch {
+      /* 持久化失败不影响本次结果 */
+    }
+  }
+
+  async function fetchRange(startMs, endMs, signal) {
+    if (signal?.aborted) throw abortError();
+    const url = `${BINANCE_KLINES_URL}?symbol=${symbol}&interval=1m&startTime=${startMs}&endTime=${endMs + MIN_MS - 1}&limit=${CHUNK}`;
+    const ctrl = new AbortController();
+    const onAbort = () => ctrl.abort();
+    signal?.addEventListener('abort', onAbort, { once: true });
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    let rows;
+    try {
+      let res;
+      try {
+        res = await fetchFn(url, { signal: ctrl.signal, credentials: 'omit', cache: 'no-store' });
+      } catch {
+        if (signal?.aborted) throw abortError();
+        throw new PriceError('Binance 价格请求失败: 网络错误或超时');
+      }
+      if (!res.ok) throw new PriceError(`Binance 价格请求失败: HTTP ${res.status}`);
+      try {
+        rows = await res.json();
+      } catch {
+        throw new PriceError('Binance 价格请求失败: 响应不是 JSON');
+      }
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    }
+    if (!Array.isArray(rows)) throw new PriceError('Binance 价格请求失败: 返回格式异常');
+    const t = now();
+    for (const r of rows) {
+      const open = Number(r?.[0]);
+      const close = Number(r?.[4]);
+      const closeTime = Number(r?.[6]);
+      if (!Number.isFinite(open) || !Number.isFinite(close)) continue;
+      if (closeTime < t) {
+        cache.set(open, close);
+        volatile.delete(open);
+      } else volatile.set(open, close);
+    }
+  }
+
+  /** 获取 [startSec, endSec] 覆盖的每分钟价格; 网络/HTTP 失败抛出 PriceError */
+  async function getPrices(startSec, endSec, { signal } = {}) {
+    await ensureLoaded();
+    const first = minuteOf(startSec);
+    const last = minuteOf(endSec);
+    volatile.clear();
+    const missing = [];
+    for (let m = first; m <= last; m += MIN_MS) if (!cache.has(m)) missing.push(m);
+    let fetched = false;
+    for (let i = 0; i < missing.length; ) {
+      const s = missing[i];
+      let j = i;
+      while (j + 1 < missing.length && missing[j + 1] === missing[j] + MIN_MS && j + 1 - i < CHUNK) j++;
+      await fetchRange(s, missing[j], signal);
+      fetched = true;
+      i = j + 1;
+    }
+    if (fetched) await save();
+    const out = new Map();
+    for (let m = first; m <= last; m += MIN_MS) {
+      const p = cache.get(m) ?? volatile.get(m);
+      if (p != null) out.set(m, p);
+    }
+    return out;
+  }
+
+  async function getPriceAt(sec, { signal } = {}) {
+    if (!Number.isFinite(sec)) return { ok: false, error: '缺少区块时间, 无法定价' };
+    try {
+      const map = await getPrices(sec, sec, { signal });
+      const minuteMs = minuteOf(sec);
+      const price = map.get(minuteMs);
+      if (price == null) return { ok: false, error: 'Binance 无该分钟 SOLUSDC K 线数据' };
+      return { ok: true, price, minuteMs };
+    } catch (e) {
+      if (e?.name === 'AbortError') throw e;
+      return { ok: false, error: e?.message || 'Binance 价格请求失败' };
+    }
+  }
+
+  /** 仅查询已加载的价格 (同步) */
+  function peek(sec) {
+    if (!Number.isFinite(sec)) return null;
+    const m = minuteOf(sec);
+    return cache.get(m) ?? volatile.get(m) ?? null;
+  }
+
+  return { getPrices, getPriceAt, peek, get size() { return cache.size; } };
+}
+
+return { PriceError, valueUsd, createPriceService };
+})();
+
+// --- module 5: extension/src/transfers.js ---
+const __m_5 = (() => {
+// 从 jsonParsed 交易中提取成功的 SOL (System transfer) 与主网原生 USDC (transfer / transferChecked) 转账,
+// 覆盖外层与内层指令; USDC 收发方通过 pre/postTokenBalances 的 owner 映射还原为钱包地址。
+const { SYSTEM_PROGRAM_ID, TOKEN_PROGRAM_ID, USDC_MINT, USDC_DECIMALS, LAMPORTS_PER_SOL } = __m_3;
+
+const keyOf = (k) => (typeof k === 'string' ? k : k?.pubkey);
+
+/** 全部账户 (含地址查找表加载的账户), 顺序与 accountIndex 一致 */
+function accountKeys(tx) {
+  const msg = tx?.transaction?.message;
+  const raw = Array.isArray(msg?.accountKeys) ? msg.accountKeys : [];
+  const keys = raw.map(keyOf);
+  const hasLookupSource = raw.some((k) => typeof k === 'object' && k?.source === 'lookupTable');
+  const loaded = tx?.meta?.loadedAddresses;
+  if (!hasLookupSource && loaded) keys.push(...(loaded.writable ?? []), ...(loaded.readonly ?? []));
+  return keys;
+}
+
+/** 代币账户 => { mint, owner, decimals } */
+function buildTokenAccountMap(tx) {
+  const keys = accountKeys(tx);
+  const map = new Map();
+  const balances = [...(tx?.meta?.preTokenBalances ?? []), ...(tx?.meta?.postTokenBalances ?? [])];
+  for (const b of balances) {
+    const acct = keys[b?.accountIndex];
+    if (!acct) continue;
+    const prev = map.get(acct) ?? {};
+    map.set(acct, {
+      mint: b.mint ?? prev.mint,
+      owner: b.owner ?? prev.owner,
+      decimals: b.uiTokenAmount?.decimals ?? prev.decimals,
+    });
+  }
+  return map;
+}
+
+function* iterInstructions(tx) {
+  const outer = tx?.transaction?.message?.instructions ?? [];
+  const inner = new Map((tx?.meta?.innerInstructions ?? []).map((g) => [g.index, g.instructions ?? []]));
+  for (let i = 0; i < outer.length; i++) {
+    yield { ix: outer[i], index: String(i) };
+    const list = inner.get(i) ?? [];
+    for (let j = 0; j < list.length; j++) yield { ix: list[j], index: `${i}.${j}` };
+  }
+}
+
+function toBigInt(v) {
+  try {
+    if (typeof v === 'bigint') return v;
+    if (typeof v === 'number' && Number.isSafeInteger(v)) return BigInt(v);
+    if (typeof v === 'string' && /^\d+$/.test(v)) return BigInt(v);
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function transferKey(t) {
+  return `${t.signature}:${t.index}`;
+}
+
+function isSuccessful(tx) {
+  return !!tx?.meta && tx.meta.err == null;
+}
+
+/**
+ * @param tx getTransaction(jsonParsed) 结果, 或 Helius getTransactionsForAddress full 条目
+ * @param opts.tokenOwners 额外的 代币账户=>owner 映射 (如派生 ATA), 用于余额表缺失时
+ */
+function extractTransfers(tx, opts = {}) {
+  if (!isSuccessful(tx)) return [];
+  const signature = opts.signature ?? tx.transaction?.signatures?.[0] ?? null;
+  const tokenMap = buildTokenAccountMap(tx);
+  const extra = opts.tokenOwners;
+  const base = { signature, slot: tx.slot ?? null, blockTime: tx.blockTime ?? null };
+  const out = [];
+  for (const { ix, index } of iterInstructions(tx)) {
+    const parsed = ix?.parsed;
+    if (!parsed || typeof parsed !== 'object') continue;
+    const { type } = parsed;
+    const info = parsed.info ?? {};
+    const pid = ix.programId;
+    const isSystem = pid ? pid === SYSTEM_PROGRAM_ID : ix.program === 'system';
+    const isToken = pid ? pid === TOKEN_PROGRAM_ID : ix.program === 'spl-token';
+
+    if (isSystem && (type === 'transfer' || type === 'transferWithSeed')) {
+      const lamports = toBigInt(info.lamports);
+      if (lamports == null || lamports <= 0n) continue;
+      out.push({
+        ...base,
+        index,
+        token: 'SOL',
+        raw: lamports.toString(),
+        amount: Number(lamports) / LAMPORTS_PER_SOL,
+        from: info.source,
+        to: info.destination,
+        fromAccount: info.source,
+        toAccount: info.destination,
+      });
+    } else if (isToken && (type === 'transfer' || type === 'transferChecked')) {
+      const src = info.source;
+      const dst = info.destination;
+      const srcMeta = tokenMap.get(src);
+      const dstMeta = tokenMap.get(dst);
+      const mint = info.mint ?? srcMeta?.mint ?? dstMeta?.mint;
+      if (mint !== USDC_MINT) continue;
+      if (type === 'transferChecked' && info.tokenAmount?.decimals != null && info.tokenAmount.decimals !== USDC_DECIMALS) continue;
+      const raw = toBigInt(type === 'transferChecked' ? info.tokenAmount?.amount : info.amount);
+      if (raw == null || raw <= 0n) continue;
+      out.push({
+        ...base,
+        index,
+        token: 'USDC',
+        raw: raw.toString(),
+        amount: Number(raw) / 10 ** USDC_DECIMALS,
+        from: srcMeta?.owner ?? extra?.get(src) ?? info.authority ?? info.multisigAuthority ?? null,
+        to: dstMeta?.owner ?? extra?.get(dst) ?? null,
+        fromAccount: src,
+        toAccount: dst,
+      });
+    }
+  }
+  return out;
+}
+
+return { accountKeys, buildTokenAccountMap, transferKey, isSuccessful, extractTransfers };
+})();
+
+// --- module 6: extension/src/anchor.js ---
+const __m_6 = (() => {
+// 锚点交易加载、转账提取、历史定价与实时窗口/区间计算。
+const { computeWindow } = __m_0;
+const { parseAnchorInput } = __m_2;
+const { valueUsd } = __m_4;
+const { extractTransfers, isSuccessful, transferKey } = __m_5;
+
+async function loadAnchorTransaction({ input, client, priceService = null, txCache = null, signal = null }) {
+  const parsed = parseAnchorInput(input);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  const { signature } = parsed;
+
+  let tx = txCache?.get(signature);
+  if (tx === undefined) {
+    try {
+      tx = await client.call(
+        'getTransaction',
+        [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }],
+        { signal },
+      );
+    } catch (err) {
+      if (err?.name === 'AbortError' || signal?.aborted) throw err;
+      return { ok: false, error: err?.message || '拉取锚点交易失败' };
+    }
+    if (tx == null) {
+      return { ok: false, error: '未查到该交易 (可能不存在或 RPC 节点未保留历史)' };
+    }
+    txCache?.set(signature, tx);
+  }
+
+  if (!isSuccessful(tx)) {
+    return { ok: false, error: '该交易执行失败，不包含成功的资金转账' };
+  }
+
+  const rawTransfers = extractTransfers(tx, { signature });
+  if (rawTransfers.length === 0) {
+    return { ok: false, error: '该交易不包含成功的原生 SOL 或主网 USDC 转账' };
+  }
+
+  const blockTime = tx.blockTime ?? null;
+  const slot = tx.slot ?? null;
+  let priceStatus = { ok: false, price: null, error: null };
+
+  if (priceService?.getPriceAt && Number.isFinite(blockTime)) {
+    const pr = await priceService.getPriceAt(blockTime, { signal });
+    if (pr?.ok) {
+      priceStatus = { ok: true, price: pr.price, minuteMs: pr.minuteMs ?? null, error: null };
+    } else {
+      priceStatus = { ok: false, price: null, error: pr?.error || 'Binance 价格获取失败' };
+    }
+  } else if (!Number.isFinite(blockTime)) {
+    priceStatus = { ok: false, price: null, error: '交易缺少区块时间，无法获取历史价格' };
+  }
+
+  const transfers = rawTransfers.map((t) => {
+    const price = t.token === 'SOL' && priceStatus.ok ? priceStatus.price : null;
+    const usd = valueUsd(t.token, t.amount, price);
+    return {
+      ...t,
+      key: transferKey(t),
+      price,
+      usd,
+    };
+  });
+
+  return {
+    ok: true,
+    signature,
+    slot,
+    blockTime,
+    priceStatus,
+    transfers,
+  };
+}
+
+/** 计算实时时间窗口与非对称价值区间 (USDC) */
+function computeLiveRanges(anchor, { direction, windowMinutes, toleranceMinus, tolerancePlus }) {
+  let window = null;
+  if (anchor && typeof anchor.blockTime === 'number' && Number.isFinite(anchor.blockTime)) {
+    const mins = Number(windowMinutes);
+    if (Number.isFinite(mins) && mins >= 0) {
+      try {
+        window = computeWindow(anchor.blockTime, direction, mins);
+      } catch {
+        window = null;
+      }
+    }
+  }
+
+  let valueRange = null;
+  if (anchor && typeof anchor.usd === 'number' && Number.isFinite(anchor.usd)) {
+    const minus = Math.max(0, Number(toleranceMinus) || 0);
+    const plus = Math.max(0, Number(tolerancePlus) || 0);
+    valueRange = {
+      min: anchor.usd - minus,
+      max: anchor.usd + plus,
+    };
+  }
+
+  return { window, valueRange };
+}
+
+return { loadAnchorTransaction, computeLiveRanges };
+})();
+
+// --- module 7: extension/src/match.js ---
+const __m_7 = (() => {
+// 候选转账匹配评估与结果排序 (纯函数)。
+const { valueUsd } = __m_4;
+const { transferKey } = __m_5;
+
+const EPS = 1e-9;
+
+/**
+ * 评估单条转账是否匹配锚点条件。
+ * 返回:
+ *   { status: 'match', result }
+ *   { status: 'no_price', transfer, target }
+ *   { status: 'skip', reason: 'anchor' | 'token' | 'time' | 'self' | 'direction' | 'value' }
+ */
+function evaluateTransfer({ anchor, target, direction, window, tolerance, tokens, priceAt, transfer }) {
+  const key = transferKey(transfer);
+  const anchorKey = anchor?.key ?? (anchor?.signature != null ? `${anchor.signature}:${anchor.index}` : null);
+  if (anchorKey && key === anchorKey) return { status: 'skip', reason: 'anchor' };
+
+  if (!tokens?.[transfer.token]) return { status: 'skip', reason: 'token' };
+
+  const bt = transfer.blockTime;
+  if (typeof bt !== 'number' || !Number.isFinite(bt) || bt < window.start || bt > window.end) {
+    return { status: 'skip', reason: 'time' };
+  }
+
+  const wallet = target.address;
+  if (transfer.from === wallet && transfer.to === wallet) return { status: 'skip', reason: 'self' };
+
+  let counterparty = null;
+  let counterpartyRole = null;
+  if (direction === 'forward') {
+    if (transfer.from !== wallet) return { status: 'skip', reason: 'direction' };
+    counterparty = transfer.to ?? transfer.toAccount ?? null;
+    counterpartyRole = 'recipient';
+  } else if (direction === 'backward') {
+    if (transfer.to !== wallet) return { status: 'skip', reason: 'direction' };
+    counterparty = transfer.from ?? transfer.fromAccount ?? null;
+    counterpartyRole = 'sender';
+  } else {
+    return { status: 'skip', reason: 'direction' };
+  }
+  if (!counterparty) return { status: 'skip', reason: 'direction' };
+
+  let price = null;
+  if (transfer.token === 'SOL') {
+    price = typeof priceAt === 'function' ? priceAt(bt) : null;
+    if (typeof price !== 'number' || !Number.isFinite(price)) {
+      return { status: 'no_price', transfer, target };
+    }
+  }
+
+  const usd = valueUsd(transfer.token, transfer.amount, price);
+  if (typeof usd !== 'number' || !Number.isFinite(usd)) {
+    return { status: 'no_price', transfer, target };
+  }
+
+  const dv = usd - anchor.usd;
+  const minus = Math.max(0, Number(tolerance?.minus) || 0);
+  const plus = Math.max(0, Number(tolerance?.plus) || 0);
+  if (dv < -minus - EPS || dv > plus + EPS) return { status: 'skip', reason: 'value' };
+
+  const dt = bt - anchor.blockTime;
+  return {
+    status: 'match',
+    result: {
+      key,
+      signature: transfer.signature,
+      index: transfer.index,
+      slot: transfer.slot ?? null,
+      blockTime: bt,
+      token: transfer.token,
+      amount: transfer.amount,
+      raw: transfer.raw,
+      from: transfer.from,
+      to: transfer.to,
+      fromAccount: transfer.fromAccount,
+      toAccount: transfer.toAccount,
+      target,
+      direction,
+      counterparty,
+      counterpartyRole,
+      price,
+      usd,
+      dt,
+      dv,
+    },
+  };
+}
+
+/** 按绝对时间差或绝对价值差排序 (不修改原数组) */
+function sortResults(results, sortBy = 'time') {
+  const byValue = sortBy === 'value';
+  return [...results].sort((a, b) => {
+    const dtDiff = Math.abs(a.dt) - Math.abs(b.dt);
+    const dvDiff = Math.abs(a.dv) - Math.abs(b.dv);
+    const primary = byValue ? dvDiff : dtDiff;
+    if (Math.abs(primary) > EPS) return primary;
+    const secondary = byValue ? dtDiff : dvDiff;
+    if (Math.abs(secondary) > EPS) return secondary;
+    return String(a.key ?? '').localeCompare(String(b.key ?? ''));
+  });
+}
+
+return { evaluateTransfer, sortResults };
+})();
+
+// --- module 8: extension/src/rpc.js ---
+const __m_8 = (() => {
+// JSON-RPC 客户端: 全局串行调度 (启动间隔可配置), 429/5xx/网络/超时重试 (Retry-After 或 2/5/10/20/30s),
+// 用尽后暂停等待手动继续 (重发同一请求), 无效 Key / 额度用尽显式报错, 可选回退公共 RPC。日志与错误不含密钥。
+const { PUBLIC_RPC_URL } = __m_3;
+
+const DEFAULT_BACKOFF_S = [2, 5, 10, 20, 30];
+const RETRYABLE = new Set(['rate_limit', 'server', 'network', 'timeout']);
+const MAX_RETRY_AFTER_MS = 300_000;
+/** 这些方法只在 Helius 上存在, 不回退到公共 RPC (由扫描器切换为标准模式) */
+const HELIUS_ONLY_METHODS = new Set(['getTransactionsForAddress']);
+
+const AUTH_RE = /invalid api key|api key (is )?(invalid|missing|required|not found)|unauthori[sz]ed|forbidden|access denied/i;
+const QUOTA_RE = /max usage|quota|credits?\b|usage limit|exceeded your|upgrade your plan|plan limit|monthly limit/i;
+const RATE_RE = /rate limit|too many requests/i;
+const INVALID_KEY_RE = /invalid api key|api key (is )?(invalid|missing|required|not found)|missing api key/i;
+const QUOTA_EXHAUSTED_RE = /max usage|quota|credits?\b|usage limit|exceeded your|monthly limit|plan limit|rate limit/i;
+const METHOD_PLAN_RE =
+  /(only available|available only)\s+(on|for)\b.*\b(plan|tier|developer|business|professional|enterprise|paid)\b|(not\s+(available|supported|enabled|included|allowed|permitted)|unavailable|disabled|restricted)\s+(on|for|in|with)\b.*\b(plan|tier|free|subscription|account)\b|(plan|tier|subscription)\s+(does not|doesn't)\s+(support|include|allow|enable|have access)|\brequires?\s+(an?\s+)?(paid|developer|business|professional|enterprise|higher|upgraded)\s+(plan|tier)\b|\b(paid|developer|business|professional|enterprise|higher|upgraded)\s+(plan|tier)\s+required\b|\b(method|endpoint|feature|gettransactionsforaddress)\b.*\b(not\s+(allowed|permitted|authorized|enabled|available|supported)|unsupported|forbidden|permission|restricted|disabled|paid|plan|tier|upgrade)|\b(not\s+(allowed|permitted|authorized)|permission denied|insufficient permissions?|access denied|forbidden|upgrade(\s+your)?\s+plan|(does not|doesn't)\s+have\s+(permission|access))\b.*\b(method|endpoint|feature|gettransactionsforaddress|paid\s+plan|developer\s+plan|business\s+plan|professional\s+plan|free\s+(plan|tier))|\bmethod\s+not\s+(allowed|permitted|enabled|supported)\b|\bunsupported\s+method\b|\bfeature\s+not\s+(enabled|available|supported)\b/i;
+
+function isPlanMethodUnsupported(message, { status } = {}) {
+  if (status === 401 || status === 402) return false;
+  const text = String(message ?? '');
+  if (!text) return false;
+  if (INVALID_KEY_RE.test(text) || QUOTA_EXHAUSTED_RE.test(text)) return false;
+  return METHOD_PLAN_RE.test(text);
+}
+
+class RpcError extends Error {
+  constructor(kind, message, { status, code, retryAfterMs } = {}) {
+    super(message);
+    this.name = 'RpcError';
+    this.kind = kind;
+    this.status = status ?? null;
+    this.code = code ?? null;
+    this.retryAfterMs = retryAfterMs ?? null;
+    this.retryable = RETRYABLE.has(kind);
+  }
+}
+
+const abortError = () => Object.assign(new Error('已停止'), { name: 'AbortError', kind: 'aborted' });
+
+function defaultSleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(abortError());
+    const t = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(t);
+      reject(abortError());
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+// ---------- 密钥保护 ----------
+
+function maskUrl(url) {
+  try {
+    const u = new URL(url);
+    const path = u.pathname
+      .split('/')
+      .map((s) => (s.length >= 16 ? '****' : s))
+      .join('/');
+    const keys = [...new Set(u.searchParams.keys())];
+    const search = keys.length ? `?${keys.map((k) => `${k}=****`).join('&')}` : '';
+    return `${u.protocol}//${u.host}${path}${search}`;
+  } catch {
+    return '****';
+  }
+}
+
+/** 把文本中出现的 URL / 查询参数值 / 长路径段 / api-key 替换为掩码 */
+function scrubSecrets(text, urls = []) {
+  let out = String(text ?? '');
+  for (const url of urls) {
+    if (!url) continue;
+    out = out.split(url).join(maskUrl(url));
+    try {
+      const u = new URL(url);
+      for (const v of u.searchParams.values()) if (v && v.length >= 6) out = out.split(v).join('****');
+      for (const seg of u.pathname.split('/')) if (seg.length >= 16) out = out.split(seg).join('****');
+      if (u.password) out = out.split(u.password).join('****');
+    } catch {
+      /* ignore */
+    }
+  }
+  return out.replace(/(api[-_]?key=)[^&\s"'<>]+/gi, '$1****');
+}
+
+function parseRetryAfter(value, nowMs = Date.now()) {
+  if (value == null) return null;
+  const v = String(value).trim();
+  if (/^\d+(\.\d+)?$/.test(v)) return Math.min(Math.round(Number(v) * 1000), MAX_RETRY_AFTER_MS);
+  const t = Date.parse(v);
+  if (Number.isNaN(t)) return null;
+  return Math.min(Math.max(0, t - nowMs), MAX_RETRY_AFTER_MS);
+}
+
+function validateRpcUrl(input) {
+  const raw = String(input ?? '').trim();
+  if (!raw) return { ok: false, error: '请填写 RPC URL' };
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    return { ok: false, error: 'RPC URL 格式无效' };
+  }
+  if (u.protocol !== 'https:') return { ok: false, error: 'RPC URL 必须使用 HTTPS' };
+  if (/\s/.test(raw)) return { ok: false, error: 'RPC URL 不能包含空白字符' };
+  return { ok: true, url: raw, origin: u.origin };
+}
+
+const isHeliusHost = (url) => {
+  try {
+    const h = new URL(url).hostname.toLowerCase();
+    return h === 'helius-rpc.com' || h.endsWith('.helius-rpc.com');
+  } catch {
+    return false;
+  }
+};
+
+/** 根据 RPC 设置得到主端点与可选回退端点 */
+function resolveEndpoints(rpc = {}) {
+  const fallbackFor = (primary) => (rpc.fallbackPublic && primary.url !== PUBLIC_RPC_URL ? { url: PUBLIC_RPC_URL, kind: 'public', gtfa: false } : null);
+  let primary;
+  if (rpc.mode === 'public') {
+    primary = { url: PUBLIC_RPC_URL, kind: 'public', gtfa: false };
+  } else if (rpc.mode === 'custom') {
+    const v = validateRpcUrl(rpc.customUrl);
+    if (!v.ok) return { error: `自定义 RPC: ${v.error}` };
+    primary = { url: v.url, kind: 'custom', gtfa: isHeliusHost(v.url), origin: v.origin };
+  } else {
+    if (!String(rpc.heliusUrl ?? '').trim()) return { error: '请先在「RPC 设置」中填写你的 Helius RPC URL (仅保存在本机)' };
+    const v = validateRpcUrl(rpc.heliusUrl);
+    if (!v.ok) return { error: `Helius: ${v.error}` };
+    primary = { url: v.url, kind: 'helius', gtfa: true, origin: v.origin };
+  }
+  return { primary, fallback: fallbackFor(primary) };
+}
+
+// ---------- 错误分类 ----------
+
+function brief(text, urls) {
+  const s = scrubSecrets(String(text ?? ''), urls).replace(/\s+/g, ' ').trim();
+  return s.length > 160 ? `${s.slice(0, 160)}…` : s;
+}
+
+function classifyRpcError(err, urls, status, method) {
+  const code = typeof err?.code === 'number' ? err.code : null;
+  const rawMsg = String(err?.message ?? '');
+  const msg = brief(rawMsg, urls);
+  const tail = msg ? `: ${msg}` : '';
+  if (code === -32601) return new RpcError('method_not_found', `RPC 不支持该方法${tail}`, { code, status });
+  if (isPlanMethodUnsupported(rawMsg, { method, status, code })) {
+    return new RpcError('method_not_supported', `RPC 当前套餐不支持该方法${tail}`, { code, status });
+  }
+  if (AUTH_RE.test(rawMsg)) return new RpcError('auth', `RPC 鉴权失败, API Key 无效或无权限${tail}`, { code, status });
+  if (QUOTA_RE.test(rawMsg)) return new RpcError('quota', `RPC 额度已用尽或套餐受限${tail}`, { code, status });
+  if (code === 429 || code === -32429 || RATE_RE.test(rawMsg)) return new RpcError('rate_limit', `RPC 限流 (429)${tail}`, { code, status });
+  if ([-32603, -32005, -32004, -32014, -32016].includes(code)) return new RpcError('server', `RPC 节点暂时错误 (${code})${tail}`, { code, status });
+  return new RpcError('rpc', `RPC 错误${code != null ? ` (${code})` : ''}${tail}`, { code, status });
+}
+
+function classifyHttp(status, text, retryAfterHeader, nowMs, urls, method) {
+  let json = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    /* 非 JSON */
+  }
+  const code = typeof json?.error?.code === 'number' ? json.error.code : null;
+  const message = json?.error?.message ?? (typeof json?.error === 'string' ? json.error : null) ?? json?.message ?? text;
+  const msg = brief(message, urls);
+  const tail = msg ? `: ${msg}` : '';
+  const retryAfterMs = parseRetryAfter(retryAfterHeader, nowMs);
+  if (status === 401) return new RpcError('auth', `RPC 拒绝访问 (HTTP ${status}), API Key 无效或无权限${tail}`, { status, code });
+  if (status === 402) return new RpcError('quota', `RPC 额度已用尽或套餐受限 (HTTP ${status})${tail}`, { status, code });
+  if (code === -32601) return new RpcError('method_not_found', `RPC 不支持该方法${tail}`, { status, code });
+  if (isPlanMethodUnsupported(message, { method, status, code })) {
+    return new RpcError('method_not_supported', `RPC 当前套餐不支持该方法 (HTTP ${status})${tail}`, { status, code });
+  }
+  if (status === 403) return new RpcError('auth', `RPC 拒绝访问 (HTTP ${status}), API Key 无效或无权限${tail}`, { status, code });
+  if (QUOTA_RE.test(String(message ?? ''))) return new RpcError('quota', `RPC 额度已用尽或套餐受限 (HTTP ${status})${tail}`, { status, code });
+  if (status === 429) return new RpcError('rate_limit', `RPC 限流 (HTTP 429)${tail}`, { status, code, retryAfterMs });
+  if (status === 408) return new RpcError('timeout', `RPC 超时 (HTTP 408)`, { status, code, retryAfterMs });
+  if (status >= 500) return new RpcError('server', `RPC 服务器错误 (HTTP ${status})${tail}`, { status, code, retryAfterMs });
+  return new RpcError('http', `RPC 请求失败 (HTTP ${status})${tail}`, { status, code });
+}
+
+// ---------- 调度器 ----------
+
+/** 全局串行: 一次只有一个请求在途, 且相邻请求启动间隔 ≥ intervalMs */
+function createScheduler({ intervalMs = 500, now = () => Date.now(), sleep = defaultSleep } = {}) {
+  let chain = Promise.resolve();
+  let lastStart = -Infinity;
+  let interval = intervalMs;
+  return {
+    get intervalMs() {
+      return interval;
+    },
+    setInterval(ms) {
+      interval = Math.max(0, Number(ms) || 0);
+    },
+    run(fn, signal) {
+      const p = chain.then(async () => {
+        if (signal?.aborted) throw abortError();
+        const wait = lastStart + interval - now();
+        if (wait > 0) await sleep(wait, signal);
+        if (signal?.aborted) throw abortError();
+        lastStart = now();
+        return fn();
+      });
+      chain = p.catch(() => {});
+      return p;
+    },
+  };
+}
+
+// ---------- 客户端 ----------
+
+function createRpcClient({
+  url,
+  fetchFn = globalThis.fetch?.bind(globalThis),
+  scheduler = createScheduler(),
+  sleep = defaultSleep,
+  now = () => Date.now(),
+  timeoutMs = 30_000,
+  backoffS = DEFAULT_BACKOFF_S,
+  onStatus = () => {},
+  fallback = null,
+  name = 'RPC',
+} = {}) {
+  let nextId = 0;
+  let gate = null; // 暂停时的继续闸门
+  const urls = [url];
+  const status = (e) => {
+    try {
+      onStatus({ ...e, name, message: e.message != null ? scrubSecrets(e.message, urls) : undefined });
+    } catch {
+      /* UI 回调错误不影响请求 */
+    }
+  };
+
+  async function attemptOnce(method, params, signal) {
+    const ctrl = new AbortController();
+    let timedOut = false;
+    const onAbort = () => ctrl.abort();
+    signal?.addEventListener('abort', onAbort, { once: true });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      ctrl.abort();
+    }, timeoutMs);
+    try {
+      let res;
+      let text;
+      try {
+        res = await fetchFn(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: ++nextId, method, params }),
+          signal: ctrl.signal,
+          credentials: 'omit',
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+        });
+        text = await res.text();
+      } catch {
+        if (signal?.aborted) throw abortError();
+        if (timedOut) throw new RpcError('timeout', `RPC 请求超时 (${Math.round(timeoutMs / 1000)} 秒)`);
+        throw new RpcError('network', 'RPC 网络错误 (无法连接 / 代理 / 证书 / 跨域)');
+      }
+      if (!res.ok) throw classifyHttp(res.status, text, res.headers?.get?.('retry-after'), now(), urls, method);
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new RpcError('server', 'RPC 返回了非 JSON 响应');
+      }
+      if (json?.error) throw classifyRpcError(json.error, urls, res.status, method);
+      return json?.result;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    }
+  }
+
+  function waitForResume(signal) {
+    if (!gate) {
+      let resolve;
+      const promise = new Promise((r) => (resolve = r));
+      gate = { promise, resolve };
+    }
+    const currentGate = gate;
+    const { promise } = currentGate;
+    if (!signal) return promise;
+    return new Promise((resolve, reject) => {
+      if (signal.aborted) {
+        if (gate === currentGate) gate = null;
+        return reject(abortError());
+      }
+      const onAbort = () => {
+        if (gate === currentGate) gate = null;
+        reject(abortError());
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      promise.then(() => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      });
+    });
+  }
+
+  const canFallback = (method) => fallback && !HELIUS_ONLY_METHODS.has(method);
+
+  async function call(method, params = [], { signal } = {}) {
+    let attempt = 0;
+    for (;;) {
+      if (signal?.aborted) throw abortError();
+      try {
+        return await scheduler.run(() => attemptOnce(method, params, signal), signal);
+      } catch (err) {
+        if (err?.name === 'AbortError' || signal?.aborted) throw abortError();
+        if (!(err instanceof RpcError)) throw err;
+        if (!err.retryable) {
+          if ((err.kind === 'auth' || err.kind === 'quota') && canFallback(method)) {
+            status({ type: 'fallback', kind: err.kind, method, message: `${err.message}, 已回退公共 RPC` });
+            return fallback.call(method, params, { signal });
+          }
+          throw err;
+        }
+        if (attempt < backoffS.length) {
+          const waitMs = err.retryAfterMs ?? backoffS[attempt] * 1000;
+          attempt++;
+          status({ type: 'retry', kind: err.kind, method, attempt, maxAttempts: backoffS.length, waitMs, message: err.message });
+          await sleep(waitMs, signal);
+          continue;
+        }
+        if (canFallback(method)) {
+          status({ type: 'fallback', kind: err.kind, method, message: `${err.message}, 已回退公共 RPC` });
+          return fallback.call(method, params, { signal });
+        }
+        if (fallback) throw err; // Helius 专有方法: 交给扫描器切换标准模式
+        status({ type: 'paused', kind: err.kind, method, message: err.message });
+        await waitForResume(signal);
+        status({ type: 'resumed', method });
+        attempt = 0;
+      }
+    }
+  }
+
+  return {
+    name,
+    kind: null,
+    get maskedUrl() {
+      return maskUrl(url);
+    },
+    get paused() {
+      return Boolean(gate || fallback?.paused);
+    },
+    resume() {
+      if (gate) {
+        const g = gate;
+        gate = null;
+        g.resolve();
+      }
+      fallback?.resume?.();
+    },
+    call,
+    /** 测延迟: 单次 getSlot, 计时仅包含网络往返 */
+    ping({ signal } = {}) {
+      return scheduler.run(async () => {
+        const t0 = now();
+        const slot = await attemptOnce('getSlot', [], signal);
+        return { ms: Math.round(now() - t0), slot };
+      }, signal);
+    },
+  };
+}
+
+return { isPlanMethodUnsupported, RpcError, defaultSleep, maskUrl, scrubSecrets, parseRetryAfter, validateRpcUrl, resolveEndpoints, createScheduler, createRpcClient, DEFAULT_BACKOFF_S, HELIUS_ONLY_METHODS, abortError };
+})();
+
+// --- module 9: extension/src/pda.js ---
+const __m_9 = (() => {
+// 程序派生地址 (PDA) 与关联代币账户 (ATA) 推导: SHA-256 (WebCrypto) + ed25519 曲线判定 (BigInt)。
+const { decodeBase58, encodeBase58 } = __m_1;
+const { ATA_PROGRAM_ID, TOKEN_PROGRAM_ID, USDC_MINT } = __m_3;
+
+const P = (1n << 255n) - 19n;
+
+function mod(a) {
+  const r = a % P;
+  return r >= 0n ? r : r + P;
+}
+function powMod(base, exp) {
+  let r = 1n;
+  let b = mod(base);
+  let e = exp;
+  while (e > 0n) {
+    if (e & 1n) r = (r * b) % P;
+    b = (b * b) % P;
+    e >>= 1n;
+  }
+  return r;
+}
+const inv = (a) => powMod(a, P - 2n);
+const D = mod(-121665n * inv(121666n));
+const HALF = (P - 1n) / 2n;
+
+/** 与 curve25519-dalek CompressedEdwardsY::decompress().is_some() 等价: u/v 是否为二次剩余 */
+function isOnCurve(bytes) {
+  if (!bytes || bytes.length !== 32) return false;
+  let y = 0n;
+  for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(bytes[i]);
+  y = mod(y & ((1n << 255n) - 1n));
+  const y2 = (y * y) % P;
+  const u = mod(y2 - 1n);
+  const v = mod(D * y2 + 1n);
+  const w = (u * inv(v)) % P;
+  if (w === 0n) return true;
+  return powMod(w, HALF) === 1n;
+}
+
+const MARKER = new TextEncoder().encode('ProgramDerivedAddress');
+
+async function sha256(bytes) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error('WebCrypto 不可用');
+  return new Uint8Array(await subtle.digest('SHA-256', bytes));
+}
+
+function concat(parts) {
+  const len = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(len);
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+}
+
+/** 返回 PDA (Base58); 若哈希落在曲线上 (非法 PDA) 返回 null */
+async function createProgramAddress(seeds, programId) {
+  for (const s of seeds) if (s.length > 32) throw new Error('PDA 种子长度不能超过 32 字节');
+  const hash = await sha256(concat([...seeds, decodeBase58(programId), MARKER]));
+  return isOnCurve(hash) ? null : encodeBase58(hash);
+}
+
+async function findProgramAddress(seeds, programId) {
+  for (let bump = 255; bump >= 0; bump--) {
+    const address = await createProgramAddress([...seeds, Uint8Array.of(bump)], programId);
+    if (address) return { address, bump };
+  }
+  throw new Error('无法找到可用的 PDA bump');
+}
+
+async function deriveAta(owner, mint = USDC_MINT, tokenProgram = TOKEN_PROGRAM_ID) {
+  const seeds = [decodeBase58(owner), decodeBase58(tokenProgram), decodeBase58(mint)];
+  return (await findProgramAddress(seeds, ATA_PROGRAM_ID)).address;
+}
+
+return { isOnCurve, createProgramAddress, findProgramAddress, deriveAta };
+})();
+
+// --- module 10: extension/src/scan.js ---
+const __m_10 = (() => {
+// 扫描引擎: 支持 Helius getTransactionsForAddress (按时间/slot/balanceChanged 过滤全部分页)
+// 与标准 RPC (getSignaturesForAddress + 派生 USDC ATA + getTokenAccountsByOwner + getTransaction),
+// 流式输出匹配结果、进度与显式部分失败, 支持停止、去重与交易缓存。
+const { USDC_MINT } = __m_3;
+const { shortAddr } = __m_0;
+const { evaluateTransfer } = __m_7;
+const { deriveAta: defaultDeriveAta } = __m_9;
+const { isPlanMethodUnsupported } = __m_8;
+const { extractTransfers, transferKey } = __m_5;
+
+const MIN_MS = 60_000;
+const DEFAULT_TX_CACHE_SIZE = 500;
+const DEFAULT_PAGE_LIMIT = 1000;
+const DEFAULT_GTFA_LIMIT = 100;
+
+const isAbort = (err, signal) => Boolean(signal?.aborted || err?.name === 'AbortError' || err?.kind === 'aborted');
+
+function shouldSwitchGtfaToSameNode(err) {
+  if (!err) return false;
+  if (err.kind === 'auth' || err.kind === 'quota') return false;
+  if (err.kind === 'method_not_found' || err.kind === 'method_not_supported' || err.code === -32601) return true;
+  return isPlanMethodUnsupported(err.message, { status: err.status });
+}
+
+function createTxCache(maxEntries = DEFAULT_TX_CACHE_SIZE) {
+  const map = new Map();
+  return {
+    get(signature) {
+      if (!map.has(signature)) return undefined;
+      const val = map.get(signature);
+      map.delete(signature);
+      map.set(signature, val);
+      return val;
+    },
+    has(signature) {
+      return map.has(signature);
+    },
+    set(signature, tx) {
+      if (!signature || !tx) return;
+      if (map.has(signature)) map.delete(signature);
+      map.set(signature, tx);
+      while (map.size > maxEntries) map.delete(map.keys().next().value);
+    },
+    delete(signature) {
+      return map.delete(signature);
+    },
+    clear() {
+      map.clear();
+    },
+    get size() {
+      return map.size;
+    },
+  };
+}
+
+function accountInAnchor(anchor, address) {
+  if (!anchor || !address) return false;
+  return (
+    anchor.from === address ||
+    anchor.to === address ||
+    anchor.fromAccount === address ||
+    anchor.toAccount === address
+  );
+}
+
+/**
+ * 运行一次资金关联扫描。
+ * 事件流 onEvent({ type, ... }):
+ *   - progress: { stats, target, phase }
+ *   - result:   { result }
+ *   - notice:   { message }
+ *   - failure:  { failure }
+ */
+async function runScan({
+  anchor,
+  targets = [],
+  direction = 'forward',
+  window,
+  tolerance,
+  tokens = { SOL: true, USDC: true },
+  client,
+  gtfa = false,
+  fallbackClient = null,
+  priceService = null,
+  txCache = createTxCache(),
+  deriveAta = defaultDeriveAta,
+  pageLimit = DEFAULT_PAGE_LIMIT,
+  gtfaLimit = DEFAULT_GTFA_LIMIT,
+  signal = null,
+  onEvent = () => {},
+}) {
+  const results = [];
+  const failures = [];
+  const notices = [];
+  const seenNotices = new Set();
+  const seenResults = new Set();
+  const seenNoPrice = new Set();
+  const stats = {
+    walletsTotal: targets.length,
+    walletsDone: 0,
+    pagesFetched: 0,
+    txsScanned: 0,
+    matched: 0,
+  };
+  let stopped = false;
+  let activeClient = client;
+  let useGtfa = Boolean(gtfa);
+  let useSlotFilter = anchor?.slot != null && Number.isFinite(anchor.slot);
+  let priceMap = null;
+
+  const emit = (evt) => {
+    try {
+      onEvent(evt);
+    } catch {
+      /* 回调异常不影响扫描状态收敛 */
+    }
+  };
+
+  const addNotice = (message) => {
+    if (!message || seenNotices.has(message)) return;
+    seenNotices.add(message);
+    notices.push(message);
+    emit({ type: 'notice', message });
+  };
+
+  const addFailure = (failure) => {
+    failures.push(failure);
+    emit({ type: 'failure', failure });
+  };
+
+  const emitProgress = (target, phase) => {
+    emit({ type: 'progress', stats: { ...stats }, target, phase });
+  };
+
+  const priceAt = (sec) => {
+    const p = priceService?.peek?.(sec);
+    if (typeof p === 'number' && Number.isFinite(p)) return p;
+    if (priceMap && Number.isFinite(sec)) {
+      const m = Math.floor(sec / 60) * MIN_MS;
+      const v = priceMap.get(m);
+      if (typeof v === 'number' && Number.isFinite(v)) return v;
+    }
+    return null;
+  };
+
+  // 1. 预加载时间窗口内的 SOL/USDC 分钟 K 线价格 (仅在开启 SOL 时)
+  if (tokens?.SOL && priceService?.getPrices) {
+    emitProgress(null, 'price');
+    try {
+      priceMap = await priceService.getPrices(window.start, window.end, { signal });
+    } catch (err) {
+      if (isAbort(err, signal)) return { results, failures, notices, stopped: true, stats };
+      addFailure({
+        scope: 'price',
+        message: err?.message || 'Binance SOL/USDC 历史价格获取失败',
+      });
+    }
+  }
+
+  function processTx(tx, target, { signature = null, tokenOwners = null } = {}) {
+    if (!tx) return;
+    stats.txsScanned++;
+    const transfers = extractTransfers(tx, { signature: signature ?? undefined, tokenOwners: tokenOwners ?? undefined });
+    for (const transfer of transfers) {
+      if (signal?.aborted) {
+        stopped = true;
+        return;
+      }
+      const ev = evaluateTransfer({
+        anchor,
+        target,
+        direction,
+        window,
+        tolerance,
+        tokens,
+        priceAt,
+        transfer,
+      });
+      if (ev.status === 'match') {
+        const dedupKey = `${ev.result.key}:${target.address}`;
+        if (seenResults.has(dedupKey)) continue;
+        seenResults.add(dedupKey);
+        results.push(ev.result);
+        stats.matched = results.length;
+        emit({ type: 'result', result: ev.result });
+        if (signal?.aborted) {
+          stopped = true;
+          return;
+        }
+      } else if (ev.status === 'no_price') {
+        const npKey = `${transferKey(transfer)}:${target.address}`;
+        if (seenNoPrice.has(npKey)) continue;
+        seenNoPrice.add(npKey);
+        addFailure({
+          scope: 'no_price',
+          target,
+          signature: transfer.signature,
+          index: transfer.index,
+          blockTime: transfer.blockTime,
+          message: 'SOL 候选转账缺少该分钟 Binance SOL/USDC 价格，无法换算价值',
+        });
+      }
+    }
+  }
+
+  async function scanWalletGtfa(target) {
+    const seenTokens = new Set();
+    let paginationToken = null;
+    for (;;) {
+      if (signal?.aborted) {
+        stopped = true;
+        return;
+      }
+      const filters = {
+        blockTime: { gte: window.start, lte: window.end },
+        status: 'succeeded',
+        tokenAccounts: 'balanceChanged',
+      };
+      if (useSlotFilter && anchor?.slot != null && Number.isFinite(anchor.slot)) {
+        filters.slot = direction === 'forward' ? { gte: anchor.slot } : { lte: anchor.slot };
+      }
+      const cfg = {
+        transactionDetails: 'full',
+        encoding: 'jsonParsed',
+        maxSupportedTransactionVersion: 0,
+        sortOrder: direction === 'forward' ? 'asc' : 'desc',
+        limit: gtfaLimit,
+        filters,
+      };
+      if (paginationToken) cfg.paginationToken = paginationToken;
+
+      let resp;
+      try {
+        resp = await activeClient.call('getTransactionsForAddress', [target.address, cfg], { signal });
+      } catch (err) {
+        if (isAbort(err, signal)) {
+          stopped = true;
+          return;
+        }
+        // slot 过滤参数被节点拒绝时去掉 slot 过滤重试当前页
+        if (useSlotFilter && filters.slot && err?.code === -32602) {
+          useSlotFilter = false;
+          addNotice('Helius 节点拒绝了 slot 过滤条件，已自动去掉 slot 过滤仅按 blockTime 重试');
+          continue;
+        }
+        throw err;
+      }
+
+      let list;
+      let nextToken = null;
+      if (Array.isArray(resp)) {
+        list = resp;
+      } else if (resp && typeof resp === 'object' && Array.isArray(resp.data)) {
+        if (resp.paginationToken != null && typeof resp.paginationToken !== 'string') {
+          throw new Error('getTransactionsForAddress 返回的分页令牌格式异常');
+        }
+        list = resp.data;
+        nextToken = resp.paginationToken ?? null;
+      } else {
+        throw new Error('getTransactionsForAddress 返回为空或格式异常');
+      }
+      for (const tx of list) {
+        if (!tx || typeof tx !== 'object') {
+          throw new Error('getTransactionsForAddress 返回的交易项格式异常');
+        }
+      }
+
+      stats.pagesFetched++;
+      emitProgress(target, 'gtfa');
+      for (const tx of list) {
+        if (signal?.aborted) {
+          stopped = true;
+          return;
+        }
+        const sigStr = tx?.transaction?.signatures?.[0] ?? null;
+        if (sigStr && txCache) txCache.set(sigStr, tx);
+        processTx(tx, target, { signature: sigStr });
+        if (stopped || signal?.aborted) {
+          stopped = true;
+          return;
+        }
+      }
+
+      if (!nextToken) break;
+      if (seenTokens.has(nextToken)) {
+        throw new Error('Helius 分页令牌重复，已中止该钱包扫描以防止无限循环');
+      }
+      seenTokens.add(nextToken);
+      paginationToken = nextToken;
+    }
+  }
+
+  async function collectSignaturesForAccount(account, { tryBeforeAnchor }) {
+    const collected = [];
+    const seenCursors = new Set();
+    let before = tryBeforeAnchor ? anchor?.signature ?? null : null;
+    let firstPage = true;
+
+    for (;;) {
+      if (signal?.aborted) {
+        stopped = true;
+        return collected;
+      }
+      const cfg = { limit: pageLimit };
+      if (before) cfg.before = before;
+
+      let page;
+      try {
+        page = await activeClient.call('getSignaturesForAddress', [account, cfg], { signal });
+      } catch (err) {
+        if (isAbort(err, signal)) {
+          stopped = true;
+          return collected;
+        }
+        // 使用 before=锚点 首次定位报错时回退为从最新分页
+        if (firstPage && before) {
+          addNotice(`使用锚点签名定位 ${shortAddr(account)} 失败，已回退为从最新签名开始分页`);
+          before = null;
+          firstPage = false;
+          continue;
+        }
+        throw err;
+      }
+
+      if (!Array.isArray(page)) {
+        throw new Error('getSignaturesForAddress 返回为空或格式异常');
+      }
+      for (const item of page) {
+        if (!item || typeof item !== 'object' || typeof item.signature !== 'string' || !item.signature) {
+          throw new Error('getSignaturesForAddress 返回的签名项格式异常');
+        }
+      }
+
+      stats.pagesFetched++;
+      const list = page;
+      if (firstPage && before && list.length === 0) {
+        addNotice(`使用锚点签名定位 ${shortAddr(account)} 返回为空，已回退为从最新签名开始分页`);
+        before = null;
+        firstPage = false;
+        continue;
+      }
+      firstPage = false;
+
+      if (list.length === 0) break;
+
+      let reachedBeforeWindow = false;
+      for (const item of list) {
+        const bt = item?.blockTime;
+        if (typeof bt === 'number' && bt < window.start) {
+          reachedBeforeWindow = true;
+          continue;
+        }
+        if (typeof bt === 'number' && bt > window.end) continue;
+        if (item?.err != null) continue;
+        if (item?.signature) collected.push(item);
+      }
+
+      if (reachedBeforeWindow || list.length < pageLimit) break;
+      const lastSig = list[list.length - 1]?.signature;
+      if (!lastSig || seenCursors.has(lastSig)) break;
+      seenCursors.add(lastSig);
+      before = lastSig;
+    }
+    return collected;
+  }
+
+  async function scanWalletStandard(target) {
+    const accounts = [target.address];
+    const seenAccounts = new Set(accounts);
+    const tokenOwners = new Map();
+
+    if (tokens?.USDC) {
+      try {
+        const ata = await deriveAta(target.address);
+        if (ata) {
+          tokenOwners.set(ata, target.address);
+          if (!seenAccounts.has(ata)) {
+            seenAccounts.add(ata);
+            accounts.push(ata);
+          }
+        }
+      } catch {
+        /* 派生失败时仍可通过 getTokenAccountsByOwner 发现 */
+      }
+
+      try {
+        const tokResp = await activeClient.call(
+          'getTokenAccountsByOwner',
+          [target.address, { mint: USDC_MINT }, { encoding: 'jsonParsed' }],
+          { signal },
+        );
+        addNotice('标准 RPC 模式使用了 getTokenAccountsByOwner 发现目标钱包名下全部 USDC 代币账户');
+        for (const entry of tokResp?.value ?? []) {
+          const pubkey = entry?.pubkey;
+          if (!pubkey) continue;
+          tokenOwners.set(pubkey, target.address);
+          if (!seenAccounts.has(pubkey)) {
+            seenAccounts.add(pubkey);
+            accounts.push(pubkey);
+          }
+        }
+      } catch (err) {
+        if (isAbort(err, signal)) {
+          stopped = true;
+          return;
+        }
+        addNotice(`getTokenAccountsByOwner 查询失败 (${err?.message || '未知错误'})，仅使用钱包与派生 USDC ATA 继续`);
+      }
+    }
+
+    const walletSeenSigs = new Set();
+    const pendingSigs = [];
+
+    for (const acct of accounts) {
+      if (signal?.aborted) {
+        stopped = true;
+        return;
+      }
+      emitProgress(target, 'signatures');
+      const tryBeforeAnchor = direction === 'backward' && Boolean(anchor?.signature) && accountInAnchor(anchor, acct);
+      const items = await collectSignaturesForAccount(acct, { tryBeforeAnchor });
+      if (stopped || signal?.aborted) {
+        stopped = true;
+        return;
+      }
+      for (const item of items) {
+        const s = item.signature;
+        if (!s || s === anchor?.signature || walletSeenSigs.has(s)) continue;
+        walletSeenSigs.add(s);
+        pendingSigs.push(s);
+      }
+    }
+
+    for (const sigStr of pendingSigs) {
+      if (signal?.aborted) {
+        stopped = true;
+        return;
+      }
+      emitProgress(target, 'transactions');
+      let tx = txCache?.get(sigStr);
+      if (tx === undefined) {
+        try {
+          tx = await activeClient.call(
+            'getTransaction',
+            [sigStr, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }],
+            { signal },
+          );
+        } catch (err) {
+          if (isAbort(err, signal)) {
+            stopped = true;
+            return;
+          }
+          addFailure({
+            scope: 'tx',
+            target,
+            signature: sigStr,
+            message: err?.message || '拉取交易详情失败',
+          });
+          continue;
+        }
+        if (tx == null) {
+          addFailure({
+            scope: 'tx',
+            target,
+            signature: sigStr,
+            message: '签名存在但 getTransaction 返回为空 (历史数据可能已裁剪)',
+          });
+          continue;
+        }
+        txCache?.set(sigStr, tx);
+      }
+      processTx(tx, target, { signature: sigStr, tokenOwners });
+      if (stopped || signal?.aborted) {
+        stopped = true;
+        return;
+      }
+    }
+  }
+
+  for (const target of targets) {
+    if (signal?.aborted) {
+      stopped = true;
+      break;
+    }
+    emitProgress(target, useGtfa ? 'gtfa' : 'standard');
+    try {
+      if (useGtfa) {
+        try {
+          await scanWalletGtfa(target);
+        } catch (err) {
+          if (isAbort(err, signal)) {
+            stopped = true;
+            break;
+          }
+          if (fallbackClient) {
+            addNotice(`Helius 扫描失败 (${err?.message || '错误'})，已切换公共 RPC 标准模式继续`);
+            activeClient = fallbackClient;
+            useGtfa = false;
+            await scanWalletStandard(target);
+          } else if (shouldSwitchGtfaToSameNode(err)) {
+            addNotice('当前 RPC 节点不支持或当前套餐无权调用 getTransactionsForAddress，已自动切换为同节点标准 RPC 模式');
+            useGtfa = false;
+            await scanWalletStandard(target);
+          } else {
+            throw err;
+          }
+        }
+      } else {
+        await scanWalletStandard(target);
+      }
+    } catch (err) {
+      if (isAbort(err, signal)) {
+        stopped = true;
+        break;
+      }
+      addFailure({
+        scope: 'wallet',
+        target,
+        message: err?.message || '钱包扫描失败',
+      });
+    }
+
+    if (stopped || signal?.aborted) {
+      stopped = true;
+      break;
+    }
+    stats.walletsDone++;
+    emitProgress(target, 'wallet_done');
+  }
+
+  return { results, failures, notices, stopped, stats };
+}
+
+return { createTxCache, runScan };
+})();
+
+// --- module 11: extension/src/wallets.js ---
+const __m_11 = (() => {
+// 收藏分组模型 (纯函数, 不可变更新)。分组: { label, addresses[] }
+const { isValidAddress } = __m_1;
+
+const MANUAL_LABEL = '手动';
+const MAX_LABEL = 40;
+const LOOKS_LIKE_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+function cleanLabel(label) {
+  return String(label ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL);
+}
+
+const clone = (groups) => groups.map((g) => ({ label: g.label, addresses: [...g.addresses] }));
+
+/** 合并条目到分组: 同名标签合并, 组内地址去重 */
+function mergeEntries(groups, entries) {
+  const next = clone(groups);
+  const report = { added: 0, duplicates: 0, createdGroups: [] };
+  for (const { label, address } of entries) {
+    let g = next.find((x) => x.label === label);
+    if (!g) {
+      g = { label, addresses: [] };
+      next.push(g);
+      report.createdGroups.push(label);
+    }
+    if (g.addresses.includes(address)) {
+      report.duplicates++;
+      continue;
+    }
+    g.addresses.push(address);
+    report.added++;
+  }
+  return { groups: next, report };
+}
+
+/** 接受 wallets.json 形式 {label: [addr]} 或 [{label, addresses}] */
+function normalizeGroups(input) {
+  const pairs = Array.isArray(input)
+    ? input.map((g) => [g?.label, g?.addresses])
+    : Object.entries(input && typeof input === 'object' ? input : {});
+  const groups = [];
+  const byLabel = new Map();
+  const invalid = [];
+  for (const [rawLabel, addrs] of pairs) {
+    const label = cleanLabel(rawLabel);
+    if (!label) continue;
+    let group = byLabel.get(label);
+    if (!group) {
+      group = { label, addresses: [] };
+      byLabel.set(label, group);
+      groups.push(group);
+    }
+    const list = Array.isArray(addrs) ? addrs : [];
+    for (const a of list) {
+      const address = String(a ?? '').trim();
+      if (isValidAddress(address)) {
+        if (!group.addresses.includes(address)) group.addresses.push(address);
+      } else {
+        invalid.push({ label, address });
+      }
+    }
+  }
+  return { groups, invalid };
+}
+
+/**
+ * 批量解析: 每行一个地址, 或「标签,地址」「标签 地址」「地址 标签」。
+ * 行内标签优先, 否则使用 defaultLabel。
+ */
+function parseBulk(text, defaultLabel = '') {
+  const entries = [];
+  const invalid = [];
+  for (const raw of String(text ?? '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const tokens = line.split(/[,，;；:：\t ]+/).filter(Boolean);
+    const addresses = [];
+    const labelParts = [];
+    let bad = null;
+    for (const t of tokens) {
+      if (isValidAddress(t)) addresses.push(t);
+      else if (LOOKS_LIKE_ADDRESS.test(t) && t.length >= 40) bad = t;
+      else labelParts.push(t);
+    }
+    if (bad || addresses.length === 0) {
+      invalid.push({ line, reason: '不是有效的 Solana 地址 (Base58 解码须为 32 字节)' });
+      continue;
+    }
+    const label = cleanLabel(labelParts.join(' ')) || cleanLabel(defaultLabel);
+    if (!label) {
+      invalid.push({ line, reason: '缺少分组标签' });
+      continue;
+    }
+    for (const address of addresses) entries.push({ label, address });
+  }
+  return { entries, invalid };
+}
+
+function addAddresses(groups, label, text) {
+  const { entries, invalid } = parseBulk(text, label);
+  const r = mergeEntries(groups, entries);
+  return { groups: r.groups, report: { ...r.report, invalid } };
+}
+
+/** 新建分组; 同名则合并到已有分组 */
+function createGroup(groups, label, text = '') {
+  const name = cleanLabel(label);
+  if (!name) throw new Error('分组标签不能为空');
+  const base = groups.some((g) => g.label === name) ? clone(groups) : [...clone(groups), { label: name, addresses: [] }];
+  return addAddresses(base, name, text);
+}
+
+function renameGroup(groups, from, to) {
+  const name = cleanLabel(to);
+  if (!name) throw new Error('分组标签不能为空');
+  if (name === from) return clone(groups);
+  const src = groups.find((g) => g.label === from);
+  if (!src) return clone(groups);
+  if (!groups.some((g) => g.label === name)) {
+    return clone(groups).map((g) => (g.label === from ? { ...g, label: name } : g));
+  }
+  const rest = clone(groups).filter((g) => g.label !== from);
+  return mergeEntries(rest, src.addresses.map((address) => ({ label: name, address }))).groups;
+}
+
+function deleteGroup(groups, label) {
+  return clone(groups).filter((g) => g.label !== label);
+}
+
+function removeAddress(groups, label, address) {
+  return clone(groups).map((g) => (g.label === label ? { ...g, addresses: g.addresses.filter((a) => a !== address) } : g));
+}
+
+function updateAddress(groups, label, oldAddress, newAddress) {
+  const addr = String(newAddress ?? '').trim();
+  if (!isValidAddress(addr)) throw new Error('不是有效的 Solana 地址');
+  return clone(groups).map((g) => {
+    if (g.label !== label) return g;
+    if (g.addresses.includes(addr)) return { ...g, addresses: g.addresses.filter((a) => a !== oldAddress || a === addr) };
+    return { ...g, addresses: g.addresses.map((a) => (a === oldAddress ? addr : a)) };
+  });
+}
+
+function labelFor(groups, address) {
+  for (const g of groups) if (g.addresses.includes(address)) return g.label;
+  return null;
+}
+
+/** 解析目标: 手动地址 (可多行/逗号) + 选中分组内的全部钱包, 跨来源去重 */
+function resolveTargets(groups, selectedLabels = [], manualText = '') {
+  const targets = [];
+  const seen = new Set();
+  const invalid = [];
+  const push = (address, label) => {
+    if (seen.has(address)) return;
+    seen.add(address);
+    targets.push({ address, label });
+  };
+  for (const tok of String(manualText ?? '').split(/[\s,，;；]+/).filter(Boolean)) {
+    if (isValidAddress(tok)) push(tok, labelFor(groups, tok) ?? MANUAL_LABEL);
+    else invalid.push(tok);
+  }
+  for (const label of selectedLabels) {
+    const g = groups.find((x) => x.label === label);
+    if (g) for (const a of g.addresses) push(a, g.label);
+  }
+  return { targets, invalid };
+}
+
+function groupsToObject(groups) {
+  return Object.fromEntries(groups.map((g) => [g.label, [...g.addresses]]));
+}
+
+const V110_NEW_GROUPS = Object.freeze([
+  Object.freeze({ label: 'Gxjc', address: 'GxjcMTWWDcKx5sxnHkNfPtuTSfV9cLgVkw3G7KvMnvBW', after: '2UPz', before: 'B48k' }),
+  Object.freeze({ label: 'Gateio', address: 'u6PJ8DtQuPFnfmwHbGFULQ4u4EgjDiyYKjVEsynXq2w' }),
+  Object.freeze({ label: 'Bitget', address: 'A77HErqtfN1hLLpvZ9pCtu66FEtM8BveoaKbbMoZ4RiR' }),
+]);
+
+/**
+ * v1.1.0 一次性迁移：仅向既有分组补充新增内置钱包 (Gxjc 位于 2UPz 后，Gateio/Bitget 追加末尾)，
+ * 若已有同名 Gxjc 且存在 2UPz 则将其移至 2UPz 后且不丢失已有地址；保留自定义分组/别名与已有删除，避免重复。
+ */
+function migrateSavedGroupsV110(groups) {
+  const next = clone(normalizeGroups(groups).groups);
+  const existingAddrs = new Set();
+  for (const g of next) for (const a of g.addresses) existingAddrs.add(a);
+
+  let changed = false;
+  for (const item of V110_NEW_GROUPS) {
+    const sameLabelIdx = next.findIndex((g) => g.label === item.label);
+    if (sameLabelIdx >= 0) {
+      const sameLabel = next[sameLabelIdx];
+      if (!existingAddrs.has(item.address)) {
+        sameLabel.addresses.push(item.address);
+        existingAddrs.add(item.address);
+        changed = true;
+      }
+      if (item.after) {
+        const afterIdx = next.findIndex((g) => g.label === item.after);
+        if (afterIdx >= 0 && sameLabelIdx !== afterIdx + 1) {
+          const [moved] = next.splice(sameLabelIdx, 1);
+          const targetIdx = next.findIndex((g) => g.label === item.after) + 1;
+          next.splice(targetIdx, 0, moved);
+          changed = true;
+        }
+      }
+      continue;
+    }
+    if (existingAddrs.has(item.address)) continue;
+
+    const created = { label: item.label, addresses: [item.address] };
+    let insertIdx = next.length;
+    if (item.after) {
+      const afterIdx = next.findIndex((g) => g.label === item.after);
+      if (afterIdx >= 0) insertIdx = afterIdx + 1;
+      else if (item.before) {
+        const beforeIdx = next.findIndex((g) => g.label === item.before);
+        if (beforeIdx >= 0) insertIdx = beforeIdx;
+      }
+    }
+    next.splice(insertIdx, 0, created);
+    existingAddrs.add(item.address);
+    changed = true;
+  }
+  return { groups: next, changed };
+}
+
+return { cleanLabel, mergeEntries, normalizeGroups, parseBulk, addAddresses, createGroup, renameGroup, deleteGroup, removeAddress, updateAddress, labelFor, resolveTargets, groupsToObject, migrateSavedGroupsV110, MANUAL_LABEL, V110_NEW_GROUPS };
+})();
+
+// --- module 12: extension/src/local-rpc.js ---
+const __m_12 = (() => {
+// 移动端独立网页严禁内置预设密钥。
+const HELIUS_PRESET = '';
+
+return { HELIUS_PRESET };
+})();
+
+// --- module 13: extension/src/storage.js ---
+const __m_13 = (() => {
+// 本地持久化层 (chrome.storage.local 封装 + 内存降级/测试适配)。
+// 所有 RPC URL / 收藏分组 / 筛选参数 / 价格缓存仅保存在本机，不上传任何远端服务。
+const { migrateSavedGroupsV110, normalizeGroups } = __m_11;
+const { HELIUS_PRESET } = __m_12;
+
+const STORAGE_KEYS = {
+  groups: 'sollink_groups_v1',
+  groupsMigration: 'sollink_groups_migration_v1',
+  settings: 'sollink_settings_v1',
+  prices: 'sollink_prices_v1',
+};
+
+const DEFAULT_LOCAL_STORAGE_PREFIX = 'sollink:mobile:';
+
+const STORAGE_WARNING_MESSAGES = Object.freeze({
+  unavailable:
+    '浏览器本地存储（localStorage）被阻止或不可用，当前修改已暂存在会话内存中，刷新或关闭页面后将丢失。请检查隐私模式或站点存储权限。',
+  quota:
+    '浏览器本地存储空间已满（QuotaExceeded），未写入的修改已暂存在会话内存中，刷新或关闭页面后将丢失。请清理站点存储后重试。',
+});
+
+const GROUPS_MIGRATION_VERSION = 1;
+
+function classifyStorageError(err) {
+  const name = String(err?.name ?? '');
+  const msg = String(err?.message ?? '');
+  const code = err?.code;
+  if (
+    name === 'QuotaExceededError' ||
+    name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    code === 22 ||
+    code === 1014 ||
+    /quota/i.test(msg)
+  ) {
+    return 'quota';
+  }
+  return 'unavailable';
+}
+
+const DEFAULT_SETTINGS = Object.freeze({
+  direction: 'forward',
+  timezone: 'utc',
+  windowMinutes: 3,
+  toleranceMinus: 5,
+  tolerancePlus: 5,
+  tokens: Object.freeze({ SOL: true, USDC: true }),
+  sortBy: 'time',
+  selectedLabels: Object.freeze([]),
+  manualTargets: '',
+  rpcOpen: false,
+  rpc: Object.freeze({
+    mode: 'helius',
+    heliusUrl: '',
+    customUrl: '',
+    intervalMs: 500,
+    fallbackPublic: false,
+  }),
+});
+
+function numOr(val, fallback, { min = -Infinity, max = Infinity, allowZero = true } = {}) {
+  if (val === '' || val == null || typeof val === 'boolean') return fallback;
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  if (!allowZero && n <= 0) return fallback;
+  if (allowZero && n < 0 && min === 0) return 0;
+  if (n < min || n > max) return fallback;
+  return n;
+}
+
+function sanitizeSettings(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const rpcRaw = src.rpc && typeof src.rpc === 'object' ? src.rpc : {};
+  const tokensRaw = src.tokens && typeof src.tokens === 'object' ? src.tokens : {};
+  const mode = rpcRaw.mode === 'public' || rpcRaw.mode === 'custom' || rpcRaw.mode === 'helius'
+    ? rpcRaw.mode
+    : DEFAULT_SETTINGS.rpc.mode;
+
+  const intervalRaw = rpcRaw.intervalMs === '' || rpcRaw.intervalMs == null || typeof rpcRaw.intervalMs === 'boolean'
+    ? NaN
+    : Number(rpcRaw.intervalMs);
+  const intervalMs = Number.isFinite(intervalRaw)
+    ? Math.min(10_000, Math.max(0, Math.round(intervalRaw)))
+    : DEFAULT_SETTINGS.rpc.intervalMs;
+
+  return {
+    direction: src.direction === 'backward' ? 'backward' : 'forward',
+    timezone: src.timezone === 'beijing' ? 'beijing' : 'utc',
+    windowMinutes: numOr(src.windowMinutes, DEFAULT_SETTINGS.windowMinutes, { min: 0.1, max: 10_080, allowZero: false }),
+    toleranceMinus: numOr(src.toleranceMinus, DEFAULT_SETTINGS.toleranceMinus, { min: 0, max: 1e9, allowZero: true }),
+    tolerancePlus: numOr(src.tolerancePlus, DEFAULT_SETTINGS.tolerancePlus, { min: 0, max: 1e9, allowZero: true }),
+    tokens: {
+      SOL: tokensRaw.SOL !== undefined ? Boolean(tokensRaw.SOL) : true,
+      USDC: tokensRaw.USDC !== undefined ? Boolean(tokensRaw.USDC) : true,
+    },
+    sortBy: src.sortBy === 'value' ? 'value' : 'time',
+    selectedLabels: Array.isArray(src.selectedLabels)
+      ? [...new Set(src.selectedLabels.filter((x) => typeof x === 'string' && x.trim()))]
+      : [],
+    manualTargets: typeof src.manualTargets === 'string' ? src.manualTargets : '',
+    rpcOpen: Boolean(src.rpcOpen),
+    rpc: {
+      mode,
+      heliusUrl: typeof rpcRaw.heliusUrl === 'string' ? rpcRaw.heliusUrl.trim() : '',
+      customUrl: typeof rpcRaw.customUrl === 'string' ? rpcRaw.customUrl.trim() : '',
+      intervalMs,
+      fallbackPublic: Boolean(rpcRaw.fallbackPublic),
+    },
+  };
+}
+
+function createMemoryArea(initial = {}) {
+  const data = { ...initial };
+  return {
+    async get(keys) {
+      const list = Array.isArray(keys) ? keys : [keys];
+      const out = {};
+      for (const k of list) if (k in data) out[k] = structuredClone(data[k]);
+      return out;
+    },
+    async set(obj) {
+      for (const [k, v] of Object.entries(obj ?? {})) data[k] = structuredClone(v);
+    },
+    dump() {
+      return structuredClone(data);
+    },
+  };
+}
+
+function createLocalStorageArea(storage, prefix = DEFAULT_LOCAL_STORAGE_PREFIX, options = {}) {
+  let target = storage;
+  const memoryFallback = new Map();
+  const listeners = new Set();
+  if (typeof options?.onWarning === 'function') listeners.add(options.onWarning);
+
+  let warning = null;
+  function reportIssue(reason, op, key) {
+    const kind = reason === 'quota' ? 'quota' : 'unavailable';
+    const issue = {
+      reason: kind,
+      op,
+      key,
+      message: STORAGE_WARNING_MESSAGES[kind],
+    };
+    warning = issue;
+    for (const fn of listeners) {
+      try {
+        fn({ ...issue });
+      } catch {
+        /* ignore listener errors */
+      }
+    }
+    return issue;
+  }
+
+  if (target === undefined) {
+    try {
+      target = globalThis.localStorage;
+    } catch (err) {
+      target = null;
+      reportIssue(classifyStorageError(err), 'access', null);
+    }
+  }
+  const usable = Boolean(target && typeof target.getItem === 'function' && typeof target.setItem === 'function');
+  if (!usable && !warning) {
+    reportIssue('unavailable', 'access', null);
+  }
+
+  return {
+    async get(keys) {
+      const list = Array.isArray(keys) ? keys : [keys];
+      const out = {};
+      for (const k of list) {
+        if (memoryFallback.has(k)) {
+          out[k] = structuredClone(memoryFallback.get(k));
+          continue;
+        }
+        if (!usable) continue;
+        let raw;
+        try {
+          raw = target.getItem(`${prefix}${k}`);
+        } catch (err) {
+          reportIssue(classifyStorageError(err), 'get', k);
+          continue;
+        }
+        if (raw != null) {
+          try {
+            out[k] = JSON.parse(raw);
+          } catch {
+            /* ignore corrupted JSON */
+          }
+        }
+      }
+      return out;
+    },
+    async set(obj) {
+      const entries = Object.entries(obj ?? {});
+      // 确保 groups 先于 groupsMigration 写入；若 groups 写入失败则绝不单独提交 migration 标记
+      entries.sort(([a], [b]) => {
+        if (a === STORAGE_KEYS.groups && b === STORAGE_KEYS.groupsMigration) return -1;
+        if (a === STORAGE_KEYS.groupsMigration && b === STORAGE_KEYS.groups) return 1;
+        return 0;
+      });
+
+      let groupsWriteFailed = false;
+      for (const [k, v] of entries) {
+        const cloned = structuredClone(v);
+        if (k === STORAGE_KEYS.groupsMigration && (groupsWriteFailed || memoryFallback.has(STORAGE_KEYS.groups))) {
+          memoryFallback.set(k, cloned);
+          continue;
+        }
+        if (!usable) {
+          memoryFallback.set(k, cloned);
+          if (k === STORAGE_KEYS.groups) groupsWriteFailed = true;
+          reportIssue('unavailable', 'set', k);
+          continue;
+        }
+        try {
+          target.setItem(`${prefix}${k}`, JSON.stringify(cloned));
+          memoryFallback.delete(k);
+          if (
+            k === STORAGE_KEYS.groups &&
+            memoryFallback.has(STORAGE_KEYS.groupsMigration) &&
+            !(STORAGE_KEYS.groupsMigration in (obj ?? {}))
+          ) {
+            const pendingVer = memoryFallback.get(STORAGE_KEYS.groupsMigration);
+            try {
+              target.setItem(`${prefix}${STORAGE_KEYS.groupsMigration}`, JSON.stringify(pendingVer));
+              memoryFallback.delete(STORAGE_KEYS.groupsMigration);
+            } catch (err) {
+              reportIssue(classifyStorageError(err), 'set', STORAGE_KEYS.groupsMigration);
+            }
+          }
+        } catch (err) {
+          memoryFallback.set(k, cloned);
+          if (k === STORAGE_KEYS.groups) groupsWriteFailed = true;
+          reportIssue(classifyStorageError(err), 'set', k);
+        }
+      }
+    },
+    getWarning() {
+      return warning ? { ...warning } : null;
+    },
+    onWarning(fn) {
+      if (typeof fn !== 'function') return () => {};
+      listeners.add(fn);
+      if (warning) fn({ ...warning });
+      return () => listeners.delete(fn);
+    },
+    hasFallback(key) {
+      return key === undefined ? memoryFallback.size > 0 : memoryFallback.has(key);
+    },
+  };
+}
+
+function defaultStorageArea() {
+  const area = globalThis.chrome?.storage?.local;
+  if (area && typeof area.get === 'function' && typeof area.set === 'function') {
+    return {
+      get: (keys) => area.get(keys),
+      set: (obj) => area.set(obj),
+    };
+  }
+  const prefix = globalThis.__SOLLINK_MOBILE__?.storagePrefix || DEFAULT_LOCAL_STORAGE_PREFIX;
+  return createLocalStorageArea(undefined, prefix);
+}
+
+async function loadBundledWallets() {
+  const inlineSeed = globalThis.__SOLLINK_MOBILE__?.walletsSeed;
+  if (inlineSeed && typeof inlineSeed === 'object') {
+    return structuredClone(inlineSeed);
+  }
+  const url = globalThis.chrome?.runtime?.getURL
+    ? globalThis.chrome.runtime.getURL('wallets.json')
+    : new URL('../wallets.json', (globalThis.location?.href || '')).href;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`读取内置 wallets.json 失败: HTTP ${res.status}`);
+  return res.json();
+}
+
+function createStorageAdapter(
+  area = defaultStorageArea(),
+  seedLoader = loadBundledWallets,
+  heliusPreset = HELIUS_PRESET,
+) {
+  const presetUrl = globalThis.__SOLLINK_MOBILE__?.disablePreset
+    ? ''
+    : (typeof heliusPreset === 'string' ? heliusPreset.trim() : '');
+  let settingsWriteQueue = Promise.resolve();
+  async function loadGroups() {
+    const res = await area.get([STORAGE_KEYS.groups, STORAGE_KEYS.groupsMigration]);
+    const existing = res?.[STORAGE_KEYS.groups];
+    const migrationVer = Number(res?.[STORAGE_KEYS.groupsMigration]) || 0;
+    if (Array.isArray(existing)) {
+      const clean = normalizeGroups(existing).groups;
+      if (migrationVer >= GROUPS_MIGRATION_VERSION) return clean;
+      const migrated = migrateSavedGroupsV110(clean);
+      await area.set({
+        [STORAGE_KEYS.groups]: migrated.groups,
+        [STORAGE_KEYS.groupsMigration]: GROUPS_MIGRATION_VERSION,
+      });
+      return migrated.groups;
+    }
+    try {
+      const seed = await seedLoader();
+      const { groups } = normalizeGroups(seed);
+      await area.set({
+        [STORAGE_KEYS.groups]: groups,
+        [STORAGE_KEYS.groupsMigration]: GROUPS_MIGRATION_VERSION,
+      });
+      return groups;
+    } catch {
+      return [];
+    }
+  }
+
+  async function saveGroups(groups) {
+    const clean = normalizeGroups(groups).groups;
+    await area.set({ [STORAGE_KEYS.groups]: clean });
+    return clean;
+  }
+
+  async function resetGroupsFromSeed() {
+    const seed = await seedLoader();
+    const { groups } = normalizeGroups(seed);
+    await area.set({
+      [STORAGE_KEYS.groups]: groups,
+      [STORAGE_KEYS.groupsMigration]: GROUPS_MIGRATION_VERSION,
+    });
+    return groups;
+  }
+
+  async function loadSettings() {
+    const res = await area.get([STORAGE_KEYS.settings]);
+    const raw = res?.[STORAGE_KEYS.settings];
+    if (!raw || typeof raw !== 'object') {
+      if (presetUrl) {
+        return saveSettings({
+          ...DEFAULT_SETTINGS,
+          rpc: { ...DEFAULT_SETTINGS.rpc, heliusUrl: presetUrl },
+        });
+      }
+      return sanitizeSettings(raw);
+    }
+
+    let changed = false;
+    const migrated = { ...raw };
+    if (!raw.settingsVersion) {
+      // 旧版本会连同默认值一起保存。仅首次升级时替换仍为旧默认值的字段。
+      for (const key of ['windowMinutes', 'toleranceMinus', 'tolerancePlus']) {
+        if (migrated[key] === 10) migrated[key] = DEFAULT_SETTINGS[key];
+      }
+      changed = true;
+    }
+
+    const currentHelius = typeof migrated.rpc?.heliusUrl === 'string' ? migrated.rpc.heliusUrl.trim() : '';
+    if (presetUrl && !raw.heliusPresetApplied && !currentHelius) {
+      migrated.rpc = {
+        ...(migrated.rpc && typeof migrated.rpc === 'object' ? migrated.rpc : {}),
+        heliusUrl: presetUrl,
+      };
+      changed = true;
+    }
+
+    if (changed) return saveSettings(migrated);
+    return sanitizeSettings(raw);
+  }
+
+  async function saveSettings(settings) {
+    const clean = sanitizeSettings(settings);
+    const run = async () => {
+      let applied = Boolean(presetUrl || settings?.heliusPresetApplied);
+      if (!applied) {
+        const res = await area.get([STORAGE_KEYS.settings]);
+        applied = Boolean(res?.[STORAGE_KEYS.settings]?.heliusPresetApplied);
+      }
+      const record = { ...clean, settingsVersion: 2 };
+      if (applied) record.heliusPresetApplied = true;
+      await area.set({ [STORAGE_KEYS.settings]: record });
+      return clean;
+    };
+    const next = settingsWriteQueue.then(run, run);
+    settingsWriteQueue = next.catch(() => {});
+    return next;
+  }
+
+  const pricePersist = {
+    async load() {
+      const res = await area.get([STORAGE_KEYS.prices]);
+      const obj = res?.[STORAGE_KEYS.prices];
+      return obj && typeof obj === 'object' ? obj : {};
+    },
+    async save(obj) {
+      await area.set({ [STORAGE_KEYS.prices]: obj && typeof obj === 'object' ? obj : {} });
+    },
+  };
+
+  function getStorageWarning() {
+    return typeof area?.getWarning === 'function' ? area.getWarning() : null;
+  }
+
+  function onStorageWarning(fn) {
+    if (typeof area?.onWarning === 'function') return area.onWarning(fn);
+    return () => {};
+  }
+
+  return {
+    loadGroups,
+    saveGroups,
+    resetGroupsFromSeed,
+    loadSettings,
+    saveSettings,
+    pricePersist,
+    getStorageWarning,
+    onStorageWarning,
+  };
+}
+return { sanitizeSettings, createMemoryArea, createLocalStorageArea, loadBundledWallets, createStorageAdapter, STORAGE_KEYS, DEFAULT_LOCAL_STORAGE_PREFIX, STORAGE_WARNING_MESSAGES, DEFAULT_SETTINGS };
+})();
+
+// --- entry: extension/sidepanel.js ---
+(() => {
+// SolLink 侧边栏主逻辑: 纯安全 DOM 操作 (无 innerHTML), 密钥不进日志, 持久化状态, 流式渲染结果。
+const { computeLiveRanges, loadAnchorTransaction } = __m_6;
+const { formatAmount, formatPrice, formatSignedDuration, formatSignedUsd, formatTimestamp, formatUsd, shortAddr, timezoneLabel } = __m_0;
+const { sortResults } = __m_7;
+const { isSolscanTxUrl, parseAnchorInput, solscanAccountUrl, solscanTxUrl } = __m_2;
+const { createPriceService } = __m_4;
+const { createRpcClient, createScheduler, maskUrl, resolveEndpoints, scrubSecrets } = __m_8;
+const { createTxCache, runScan } = __m_10;
+const { createStorageAdapter, DEFAULT_SETTINGS } = __m_13;
+const { addAddresses, createGroup, deleteGroup, labelFor, removeAddress, renameGroup, resolveTargets, updateAddress } = __m_11;
+
+const $ = (id) => document.getElementById(id);
+
+const el = {
+  storageWarningBanner: $('storageWarningBanner'),
+  tzBtns: [...document.querySelectorAll('[data-timezone]')],
+  rpcToggleBtn: $('rpcToggleBtn'),
+  rpcModeBadge: $('rpcModeBadge'),
+  rpcToggleLabel: $('rpcToggleLabel'),
+  rpcPanel: $('rpcPanel'),
+  rpcModeBtns: [...document.querySelectorAll('[data-rpc-mode]')],
+  rpcHeliusBox: $('rpcHeliusBox'),
+  rpcPublicBox: $('rpcPublicBox'),
+  rpcCustomBox: $('rpcCustomBox'),
+  heliusUrlInput: $('heliusUrlInput'),
+  heliusRevealBtn: $('heliusRevealBtn'),
+  heliusMaskHint: $('heliusMaskHint'),
+  customUrlInput: $('customUrlInput'),
+  customRevealBtn: $('customRevealBtn'),
+  customMaskHint: $('customMaskHint'),
+  intervalInput: $('intervalInput'),
+  fallbackPublicCheck: $('fallbackPublicCheck'),
+  rpcTestBtn: $('rpcTestBtn'),
+  rpcTestStatus: $('rpcTestStatus'),
+
+  readTabBtn: $('readTabBtn'),
+  anchorInput: $('anchorInput'),
+  parseAnchorBtn: $('parseAnchorBtn'),
+  anchorMessage: $('anchorMessage'),
+  transferPickerWrap: $('transferPickerWrap'),
+  transferPickerList: $('transferPickerList'),
+  anchorCard: $('anchorCard'),
+  anchorTokenBadge: $('anchorTokenBadge'),
+  anchorAmountText: $('anchorAmountText'),
+  anchorUsdText: $('anchorUsdText'),
+  anchorTimeText: $('anchorTimeText'),
+  anchorPriceText: $('anchorPriceText'),
+  retryPriceBtn: $('retryPriceBtn'),
+  anchorPriceErr: $('anchorPriceErr'),
+  anchorFromGroup: $('anchorFromGroup'),
+  anchorFromVal: $('anchorFromVal'),
+  anchorFromAddBtn: $('anchorFromAddBtn'),
+  anchorFromCopyBtn: $('anchorFromCopyBtn'),
+  anchorFromLink: $('anchorFromLink'),
+  anchorToGroup: $('anchorToGroup'),
+  anchorToVal: $('anchorToVal'),
+  anchorToAddBtn: $('anchorToAddBtn'),
+  anchorToCopyBtn: $('anchorToCopyBtn'),
+  anchorToLink: $('anchorToLink'),
+  anchorSigVal: $('anchorSigVal'),
+  anchorSigCopyBtn: $('anchorSigCopyBtn'),
+  anchorSigLink: $('anchorSigLink'),
+
+  targetCountBadge: $('targetCountBadge'),
+  manageGroupsBtn: $('manageGroupsBtn'),
+  manualTargetsInput: $('manualTargetsInput'),
+  manualInvalidHint: $('manualInvalidHint'),
+  groupChips: $('groupChips'),
+  groupManager: $('groupManager'),
+  closeManagerBtn: $('closeManagerBtn'),
+  gmLabelInput: $('gmLabelInput'),
+  gmBulkInput: $('gmBulkInput'),
+  gmCreateBtn: $('gmCreateBtn'),
+  gmResetBtn: $('gmResetBtn'),
+  gmReport: $('gmReport'),
+  gmList: $('gmList'),
+
+  tokenSolCheck: $('tokenSolCheck'),
+  tokenUsdcCheck: $('tokenUsdcCheck'),
+  dirBtns: [...document.querySelectorAll('[data-direction]')],
+  presetBtns: [...document.querySelectorAll('[data-win]')],
+  windowMinutesInput: $('windowMinutesInput'),
+  tolMinusInput: $('tolMinusInput'),
+  tolPlusInput: $('tolPlusInput'),
+  liveTimeRange: $('liveTimeRange'),
+  liveValueRange: $('liveValueRange'),
+
+  scanBtn: $('scanBtn'),
+  stopBtn: $('stopBtn'),
+  pauseBanner: $('pauseBanner'),
+  pauseText: $('pauseText'),
+  resumeBtn: $('resumeBtn'),
+  pauseStopBtn: $('pauseStopBtn'),
+  progressBox: $('progressBox'),
+  progSummary: $('progSummary'),
+  progPhase: $('progPhase'),
+  progBar: $('progBar'),
+  rpcLiveStatus: $('rpcLiveStatus'),
+  noticesBox: $('noticesBox'),
+  failuresBox: $('failuresBox'),
+
+  resultCountBadge: $('resultCountBadge'),
+  sortBtns: [...document.querySelectorAll('[data-sort]')],
+  resultsEmpty: $('resultsEmpty'),
+  resultsList: $('resultsList'),
+  toast: $('toast'),
+};
+
+const store = createStorageAdapter();
+const scheduler = createScheduler({ intervalMs: DEFAULT_SETTINGS.rpc.intervalMs });
+const priceService = createPriceService({ persist: store.pricePersist });
+const txCache = createTxCache(600);
+const canReadCurrentTab =
+  !globalThis.__SOLLINK_MOBILE__ &&
+  Boolean(globalThis.chrome?.tabs?.query || globalThis.chrome?.runtime?.sendMessage);
+
+const state = {
+  settings: structuredClone(DEFAULT_SETTINGS),
+  groups: [],
+  expandedGroups: new Set(),
+  anchorTx: null,        // loadAnchorTransaction 成功结果
+  selectedTransferIdx: 0,
+  scanning: false,
+  anchorLoading: false,
+  abortCtrl: null,
+  activeClients: [],
+  results: [],
+  notices: [],
+  failures: [],
+  stats: null,
+  stopped: false,
+  hasScanned: false,
+  toastTimer: null,
+  autoParseTimer: null,
+  lastParsedSig: null,
+};
+
+function secretUrls() {
+  return [state.settings.rpc.heliusUrl, state.settings.rpc.customUrl].filter(Boolean);
+}
+
+function safeText(msg) {
+  return scrubSecrets(String(msg ?? ''), secretUrls());
+}
+
+function showToast(msg) {
+  el.toast.textContent = msg;
+  el.toast.classList.remove('hidden');
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 1800);
+}
+
+async function copyText(text, label = '内容') {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(`已复制${label}`);
+  } catch {
+    showToast('复制失败，请手动复制');
+  }
+}
+
+function clearEl(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+function setBanner(node, type, text) {
+  if (!text) {
+    node.textContent = '';
+    node.className = 'banner hidden';
+    return;
+  }
+  node.textContent = safeText(text);
+  node.className = `banner banner-${type}`;
+}
+
+function getSelectedAnchor() {
+  if (!state.anchorTx?.transfers?.length) return null;
+  return state.anchorTx.transfers[state.selectedTransferIdx] ?? state.anchorTx.transfers[0];
+}
+
+async function persistSettings() {
+  scheduler.setInterval(state.settings.rpc.intervalMs);
+  state.settings = await store.saveSettings(state.settings);
+}
+
+async function persistGroups() {
+  state.groups = await store.saveGroups(state.groups);
+  const validLabels = new Set(state.groups.map((g) => g.label));
+  const nextSel = state.settings.selectedLabels.filter((l) => validLabels.has(l));
+  if (nextSel.length !== state.settings.selectedLabels.length) {
+    state.settings.selectedLabels = nextSel;
+    await persistSettings();
+  }
+}
+
+// ---------- 自定义 HTTPS 可选域名权限 ----------
+
+async function ensureCustomPermission(origin) {
+  if (!origin || !globalThis.chrome?.permissions) return { ok: true };
+  const pattern = `${origin}/*`;
+  try {
+    const has = await chrome.permissions.contains({ origins: [pattern] });
+    if (has) return { ok: true };
+    const granted = await chrome.permissions.request({ origins: [pattern] });
+    if (granted) return { ok: true };
+    return { ok: false, error: `未授予自定义 RPC 域名访问权限 (${origin})` };
+  } catch {
+    return { ok: false, error: `无法请求域名权限 (${origin})` };
+  }
+}
+
+async function buildClients({ requestPermission = true, onStatus = handleRpcStatus } = {}) {
+  const resolved = resolveEndpoints(state.settings.rpc);
+  if (resolved.error) return { ok: false, error: resolved.error };
+  const { primary, fallback } = resolved;
+
+  if (primary.kind === 'custom' && requestPermission) {
+    const perm = await ensureCustomPermission(primary.origin);
+    if (!perm.ok) return { ok: false, error: perm.error };
+  }
+
+  scheduler.setInterval(state.settings.rpc.intervalMs);
+  const fallbackClient = fallback
+    ? createRpcClient({
+        url: fallback.url,
+        scheduler,
+        onStatus,
+        name: '公共 RPC',
+      })
+    : null;
+
+  const client = createRpcClient({
+    url: primary.url,
+    scheduler,
+    onStatus,
+    fallback: fallbackClient,
+    name: primary.kind === 'helius' ? 'Helius' : primary.kind === 'public' ? '公共 RPC' : '自定义 RPC',
+  });
+
+  return { ok: true, client, fallbackClient, gtfa: primary.gtfa, primary };
+}
+
+function handleRpcStatus(evt) {
+  if (evt.type === 'retry') {
+    const sec = Math.max(1, Math.round((evt.waitMs ?? 0) / 1000));
+    el.rpcLiveStatus.textContent = `${evt.name} ${evt.message} · 第 ${evt.attempt}/${evt.maxAttempts} 次退避 ${sec}s...`;
+    el.rpcLiveStatus.classList.remove('hidden');
+  } else if (evt.type === 'paused') {
+    el.pauseText.textContent = `${evt.name} 多次重试后仍受阻 (${evt.message})。可稍候点击「继续重试同一请求」或停止扫描。`;
+    el.pauseBanner.classList.remove('hidden');
+    el.rpcLiveStatus.textContent = '已暂停等待手动继续...';
+    el.rpcLiveStatus.classList.remove('hidden');
+  } else if (evt.type === 'resumed') {
+    el.pauseBanner.classList.add('hidden');
+    el.rpcLiveStatus.textContent = '已恢复，正在重发同一请求...';
+  } else if (evt.type === 'fallback') {
+    el.rpcLiveStatus.textContent = evt.message;
+    el.rpcLiveStatus.classList.remove('hidden');
+  }
+}
+
+// ---------- 渲染函数 ----------
+
+function renderStorageWarning(issue = store.getStorageWarning()) {
+  if (!el.storageWarningBanner) return;
+  if (!issue) {
+    setBanner(el.storageWarningBanner, null, '');
+    return;
+  }
+  setBanner(el.storageWarningBanner, 'warn', issue.message);
+}
+
+function renderTimezone() {
+  const tz = state.settings.timezone === 'beijing' ? 'beijing' : 'utc';
+  for (const btn of el.tzBtns) {
+    const active = btn.dataset.timezone === tz;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-checked', String(active));
+  }
+}
+
+function renderRpc() {
+  const { rpc, rpcOpen } = state.settings;
+  el.rpcPanel.classList.toggle('hidden', !rpcOpen);
+  el.rpcToggleBtn.setAttribute('aria-expanded', String(rpcOpen));
+
+  const modeNames = { helius: 'Helius', public: '公共 RPC', custom: '自定义' };
+  el.rpcToggleLabel.textContent = modeNames[rpc.mode] || 'Helius';
+  const ep = resolveEndpoints(rpc);
+  el.rpcModeBadge.className = `dot-status ${ep.error ? 'warn' : ''}`;
+
+  for (const btn of el.rpcModeBtns) {
+    btn.classList.toggle('active', btn.dataset.rpcMode === rpc.mode);
+  }
+  el.rpcHeliusBox.classList.toggle('hidden', rpc.mode !== 'helius');
+  el.rpcPublicBox.classList.toggle('hidden', rpc.mode !== 'public');
+  el.rpcCustomBox.classList.toggle('hidden', rpc.mode !== 'custom');
+
+  if (el.heliusUrlInput.value !== rpc.heliusUrl) el.heliusUrlInput.value = rpc.heliusUrl;
+  if (el.customUrlInput.value !== rpc.customUrl) el.customUrlInput.value = rpc.customUrl;
+  el.heliusMaskHint.textContent = rpc.heliusUrl ? `当前端点: ${maskUrl(rpc.heliusUrl)}` : '尚未配置 Helius URL';
+  el.customMaskHint.textContent = rpc.customUrl ? `当前端点: ${maskUrl(rpc.customUrl)}` : '尚未配置自定义 HTTPS URL';
+
+  if (el.intervalInput.value === '' || Number(el.intervalInput.value) !== rpc.intervalMs) {
+    el.intervalInput.value = String(rpc.intervalMs);
+  }
+  el.fallbackPublicCheck.checked = Boolean(rpc.fallbackPublic);
+}
+
+function renderAnchor() {
+  const tx = state.anchorTx;
+  if (!tx) {
+    el.transferPickerWrap.classList.add('hidden');
+    el.anchorCard.classList.add('hidden');
+    renderLiveRanges();
+    updateScanButton();
+    return;
+  }
+
+  const tz = state.settings.timezone;
+  const tzTag = timezoneLabel(tz);
+
+  // 多笔转账选择器
+  if (tx.transfers.length > 1) {
+    el.transferPickerWrap.classList.remove('hidden');
+    clearEl(el.transferPickerList);
+    tx.transfers.forEach((t, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `picker-item${idx === state.selectedTransferIdx ? ' active' : ''}`;
+      const row = document.createElement('div');
+      row.className = 'picker-item-row';
+      const left = document.createElement('span');
+      left.className = 'mono';
+      left.textContent = `#${idx + 1} ${formatAmount(t.amount, t.token)} ${t.token}`;
+      const right = document.createElement('span');
+      right.className = 'mono muted-xs';
+      right.textContent = `${shortAddr(t.from)} → ${shortAddr(t.to)}`;
+      row.append(left, right);
+      const timeSub = document.createElement('div');
+      timeSub.className = 'picker-item-time mono';
+      timeSub.textContent = `${formatTimestamp(t.blockTime ?? tx.blockTime, tz)} (${tzTag})`;
+      btn.append(row, timeSub);
+      btn.addEventListener('click', () => {
+        state.selectedTransferIdx = idx;
+        renderAnchor();
+      });
+      el.transferPickerList.appendChild(btn);
+    });
+  } else {
+    el.transferPickerWrap.classList.add('hidden');
+  }
+
+  const a = getSelectedAnchor();
+  if (!a) return;
+  el.anchorCard.classList.remove('hidden');
+
+  el.anchorTokenBadge.textContent = a.token;
+  el.anchorTokenBadge.className = `badge ${a.token === 'SOL' ? 'badge-mint' : 'badge-blue'}`;
+  el.anchorAmountText.textContent = `${formatAmount(a.amount, a.token)} ${a.token}`;
+  el.anchorUsdText.textContent = a.usd != null ? `≈ ${formatUsd(a.usd)} USDC` : '价值未知';
+  el.anchorTimeText.textContent = `${formatTimestamp(a.blockTime, tz)} (${tzTag})`;
+
+  if (a.token === 'SOL') {
+    if (tx.priceStatus.ok) {
+      el.anchorPriceText.textContent = `SOL/USDC @${formatPrice(tx.priceStatus.price)}`;
+      el.retryPriceBtn.classList.add('hidden');
+      setBanner(el.anchorPriceErr, null, '');
+    } else {
+      el.anchorPriceText.textContent = 'SOL 价格缺失';
+      el.retryPriceBtn.classList.remove('hidden');
+      setBanner(el.anchorPriceErr, 'warn', tx.priceStatus.error || 'Binance 价格获取失败');
+    }
+  } else {
+    el.anchorPriceText.textContent = 'USDC 面值计价';
+    el.retryPriceBtn.classList.add('hidden');
+    setBanner(el.anchorPriceErr, null, '');
+  }
+
+  const fromLabel = a.from ? labelFor(state.groups, a.from) : null;
+  el.anchorFromGroup.textContent = fromLabel || '';
+  el.anchorFromGroup.classList.toggle('hidden', !fromLabel);
+  el.anchorFromVal.textContent = a.from ? shortAddr(a.from, 6) : '未知';
+  el.anchorFromVal.title = a.from || '';
+  el.anchorFromLink.href = a.from ? solscanAccountUrl(a.from) : '#';
+  el.anchorFromLink.classList.toggle('hidden', !a.from);
+  el.anchorFromCopyBtn.disabled = !a.from;
+  el.anchorFromAddBtn.disabled = !a.from;
+
+  const toLabel = a.to ? labelFor(state.groups, a.to) : null;
+  el.anchorToGroup.textContent = toLabel || '';
+  el.anchorToGroup.classList.toggle('hidden', !toLabel);
+  el.anchorToVal.textContent = a.to ? shortAddr(a.to, 6) : '未知';
+  el.anchorToVal.title = a.to || '';
+  el.anchorToLink.href = a.to ? solscanAccountUrl(a.to) : '#';
+  el.anchorToLink.classList.toggle('hidden', !a.to);
+  el.anchorToCopyBtn.disabled = !a.to;
+  el.anchorToAddBtn.disabled = !a.to;
+
+  el.anchorSigVal.textContent = shortAddr(a.signature, 7);
+  el.anchorSigVal.title = a.signature;
+  el.anchorSigLink.href = solscanTxUrl(a.signature);
+
+  renderLiveRanges();
+  updateScanButton();
+}
+
+function renderTargets() {
+  const { selectedLabels, manualTargets } = state.settings;
+  if (el.manualTargetsInput.value !== manualTargets) el.manualTargetsInput.value = manualTargets;
+
+  const resolved = resolveTargets(state.groups, selectedLabels, manualTargets);
+  el.targetCountBadge.textContent = String(resolved.targets.length);
+
+  if (resolved.invalid.length > 0) {
+    setBanner(
+      el.manualInvalidHint,
+      'err',
+      `存在 ${resolved.invalid.length} 个无效手动地址 (${resolved.invalid.slice(0, 2).join(', ')}${resolved.invalid.length > 2 ? '…' : ''})`,
+    );
+  } else {
+    setBanner(el.manualInvalidHint, null, '');
+  }
+
+  clearEl(el.groupChips);
+  const selectedSet = new Set(selectedLabels);
+  if (state.groups.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'muted-xs';
+    empty.textContent = '暂无收藏分组，可点击「管理分组」添加。';
+    el.groupChips.appendChild(empty);
+  } else {
+    for (const g of state.groups) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `chip${selectedSet.has(g.label) ? ' selected' : ''}`;
+      btn.title = `${g.label}: ${g.addresses.length} 个钱包`;
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = g.label;
+      const cntSpan = document.createElement('span');
+      cntSpan.className = 'chip-cnt mono';
+      cntSpan.textContent = String(g.addresses.length);
+      btn.append(nameSpan, cntSpan);
+      btn.addEventListener('click', async () => {
+        const next = new Set(state.settings.selectedLabels);
+        if (next.has(g.label)) next.delete(g.label);
+        else next.add(g.label);
+        state.settings.selectedLabels = [...next];
+        await persistSettings();
+        renderTargets();
+      });
+      el.groupChips.appendChild(btn);
+    }
+  }
+  updateScanButton();
+}
+
+function renderGroupManager() {
+  clearEl(el.gmList);
+  if (state.groups.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = '暂无分组';
+    el.gmList.appendChild(empty);
+    return;
+  }
+
+  for (const g of state.groups) {
+    const box = document.createElement('div');
+    box.className = 'gm-group';
+
+    const head = document.createElement('div');
+    head.className = 'gm-group-head';
+    const expanded = state.expandedGroups.has(g.label);
+
+    const nameBtn = document.createElement('span');
+    nameBtn.className = 'gm-group-name';
+    nameBtn.textContent = `${expanded ? '▾' : '▸'} ${g.label} (${g.addresses.length})`;
+    nameBtn.addEventListener('click', () => {
+      if (state.expandedGroups.has(g.label)) state.expandedGroups.delete(g.label);
+      else state.expandedGroups.add(g.label);
+      renderGroupManager();
+    });
+
+    const renameBtn = document.createElement('button');
+    renameBtn.type = 'button';
+    renameBtn.className = 'mini-op';
+    renameBtn.textContent = '改名';
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'mini-op';
+    delBtn.textContent = '删组';
+
+    head.append(nameBtn, renameBtn, delBtn);
+    box.appendChild(head);
+
+    // 内联重命名表单容器
+    const renameSlot = document.createElement('div');
+    box.appendChild(renameSlot);
+
+    renameBtn.addEventListener('click', () => {
+      clearEl(renameSlot);
+      const form = document.createElement('div');
+      form.className = 'gm-inline-form';
+      const inp = document.createElement('input');
+      inp.className = 'input';
+      inp.value = g.label;
+      inp.placeholder = '新分组名 (同名则合并)';
+      const ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'btn-secondary';
+      ok.textContent = '保存';
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'btn-icon';
+      cancel.textContent = '取消';
+      ok.addEventListener('click', async () => {
+        try {
+          const newName = inp.value.trim();
+          const wasSelected = state.settings.selectedLabels.includes(g.label);
+          state.groups = renameGroup(state.groups, g.label, newName);
+          if (wasSelected && newName) {
+            state.settings.selectedLabels = [
+              ...new Set(state.settings.selectedLabels.map((l) => (l === g.label ? newName : l))),
+            ];
+            await persistSettings();
+          }
+          await persistGroups();
+          setBanner(el.gmReport, 'ok', `已重命名为「${newName}」`);
+          renderTargets();
+          renderGroupManager();
+          renderAnchor();
+        } catch (err) {
+          setBanner(el.gmReport, 'err', err.message);
+        }
+      });
+      cancel.addEventListener('click', () => clearEl(renameSlot));
+      form.append(inp, ok, cancel);
+      renameSlot.appendChild(form);
+      inp.focus();
+    });
+
+    let confirmDel = false;
+    delBtn.addEventListener('click', async () => {
+      if (!confirmDel) {
+        confirmDel = true;
+        delBtn.textContent = '确认删?';
+        return;
+      }
+      state.groups = deleteGroup(state.groups, g.label);
+      state.expandedGroups.delete(g.label);
+      await persistGroups();
+      setBanner(el.gmReport, 'info', `已删除分组「${g.label}」`);
+      renderTargets();
+      renderGroupManager();
+      renderAnchor();
+    });
+
+    if (expanded) {
+      const addrsWrap = document.createElement('div');
+      addrsWrap.className = 'gm-addrs';
+
+      for (const addr of g.addresses) {
+        const item = document.createElement('div');
+        item.className = 'gm-addr-item';
+
+        const span = document.createElement('span');
+        span.className = 'mono addr-v';
+        span.textContent = shortAddr(addr, 7);
+        span.title = addr;
+
+        const ops = document.createElement('div');
+        ops.className = 'addr-ops';
+
+        const copyB = document.createElement('button');
+        copyB.type = 'button';
+        copyB.className = 'mini-op';
+        copyB.textContent = '复制';
+        copyB.addEventListener('click', () => copyText(addr, '地址'));
+
+        const editB = document.createElement('button');
+        editB.type = 'button';
+        editB.className = 'mini-op';
+        editB.textContent = '改';
+
+        const rmB = document.createElement('button');
+        rmB.type = 'button';
+        rmB.className = 'mini-op';
+        rmB.textContent = '删';
+        rmB.addEventListener('click', async () => {
+          state.groups = removeAddress(state.groups, g.label, addr);
+          await persistGroups();
+          renderTargets();
+          renderGroupManager();
+          renderAnchor();
+        });
+
+        ops.append(copyB, editB, rmB);
+        item.append(span, ops);
+        addrsWrap.appendChild(item);
+
+        const editSlot = document.createElement('div');
+        addrsWrap.appendChild(editSlot);
+
+        editB.addEventListener('click', () => {
+          clearEl(editSlot);
+          const form = document.createElement('div');
+          form.className = 'gm-inline-form';
+          const inp = document.createElement('input');
+          inp.className = 'input mono';
+          inp.value = addr;
+          const ok = document.createElement('button');
+          ok.type = 'button';
+          ok.className = 'btn-secondary';
+          ok.textContent = '保存';
+          const cancel = document.createElement('button');
+          cancel.type = 'button';
+          cancel.className = 'btn-icon';
+          cancel.textContent = '取消';
+          ok.addEventListener('click', async () => {
+            try {
+              state.groups = updateAddress(state.groups, g.label, addr, inp.value);
+              await persistGroups();
+              setBanner(el.gmReport, 'ok', '地址已更新');
+              renderTargets();
+              renderGroupManager();
+              renderAnchor();
+            } catch (err) {
+              setBanner(el.gmReport, 'err', err.message);
+            }
+          });
+          cancel.addEventListener('click', () => clearEl(editSlot));
+          form.append(inp, ok, cancel);
+          editSlot.appendChild(form);
+          inp.focus();
+        });
+      }
+
+      // 组内快捷追加地址
+      const addForm = document.createElement('div');
+      addForm.className = 'gm-inline-form';
+      const addInp = document.createElement('input');
+      addInp.className = 'input mono';
+      addInp.placeholder = '向该组追加单个钱包地址';
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn-secondary';
+      addBtn.textContent = '添加';
+      addBtn.addEventListener('click', async () => {
+        const r = addAddresses(state.groups, g.label, addInp.value);
+        state.groups = r.groups;
+        await persistGroups();
+        const parts = [`新增 ${r.report.added}`];
+        if (r.report.duplicates) parts.push(`重复 ${r.report.duplicates}`);
+        if (r.report.invalid.length) parts.push(`无效 ${r.report.invalid.length}`);
+        setBanner(el.gmReport, r.report.invalid.length ? 'warn' : 'ok', parts.join(' · '));
+        renderTargets();
+        renderGroupManager();
+        renderAnchor();
+      });
+      addForm.append(addInp, addBtn);
+      addrsWrap.appendChild(addForm);
+
+      box.appendChild(addrsWrap);
+    }
+
+    el.gmList.appendChild(box);
+  }
+}
+
+function renderFilters() {
+  const s = state.settings;
+  el.tokenSolCheck.checked = Boolean(s.tokens.SOL);
+  el.tokenUsdcCheck.checked = Boolean(s.tokens.USDC);
+
+  for (const btn of el.dirBtns) {
+    btn.classList.toggle('active', btn.dataset.direction === s.direction);
+  }
+  for (const btn of el.presetBtns) {
+    btn.classList.toggle('active', Number(btn.dataset.win) === Number(s.windowMinutes));
+  }
+  if (el.windowMinutesInput.value === '' || Number(el.windowMinutesInput.value) !== Number(s.windowMinutes)) {
+    el.windowMinutesInput.value = String(s.windowMinutes);
+  }
+  if (el.tolMinusInput.value === '' || Number(el.tolMinusInput.value) !== Number(s.toleranceMinus)) {
+    el.tolMinusInput.value = String(s.toleranceMinus);
+  }
+  if (el.tolPlusInput.value === '' || Number(el.tolPlusInput.value) !== Number(s.tolerancePlus)) {
+    el.tolPlusInput.value = String(s.tolerancePlus);
+  }
+
+  for (const btn of el.sortBtns) {
+    btn.classList.toggle('active', btn.dataset.sort === s.sortBy);
+  }
+
+  renderLiveRanges();
+  updateScanButton();
+}
+
+function renderLiveRanges() {
+  const anchor = getSelectedAnchor();
+  const { window, valueRange } = computeLiveRanges(anchor, state.settings);
+  const tz = state.settings.timezone;
+  const tzTag = timezoneLabel(tz);
+  if (window) {
+    el.liveTimeRange.textContent = `时间: ${formatTimestamp(window.start, tz)} ~ ${formatTimestamp(window.end, tz)} (${tzTag}, 含边界)`;
+  } else {
+    el.liveTimeRange.textContent = '时间: 请先解析锚点交易';
+  }
+  if (valueRange) {
+    el.liveValueRange.textContent = `价值: ${formatUsd(valueRange.min)} ~ ${formatUsd(valueRange.max)} USDC (含边界)`;
+  } else if (anchor) {
+    el.liveValueRange.textContent = '价值: 缺少锚点 SOL 价格，暂无法计算区间';
+  } else {
+    el.liveValueRange.textContent = '价值: —';
+  }
+}
+
+function updateScanButton() {
+  const anchor = getSelectedAnchor();
+  const { targets } = resolveTargets(state.groups, state.settings.selectedLabels, state.settings.manualTargets);
+  const anyToken = state.settings.tokens.SOL || state.settings.tokens.USDC;
+  const canScan = !state.scanning && !state.anchorLoading && Boolean(anchor) && anchor.usd != null && targets.length > 0 && anyToken;
+  el.scanBtn.disabled = !canScan;
+  el.scanBtn.textContent = state.scanning ? '扫描中…' : '开始扫描';
+  el.stopBtn.classList.toggle('hidden', !state.scanning);
+  el.parseAnchorBtn.disabled = state.scanning;
+  el.readTabBtn.disabled = state.scanning || !canReadCurrentTab;
+}
+
+function renderProgress() {
+  if (!state.stats && !state.scanning) {
+    el.progressBox.classList.add('hidden');
+    return;
+  }
+  el.progressBox.classList.remove('hidden');
+  const st = state.stats ?? { walletsTotal: 0, walletsDone: 0, pagesFetched: 0, txsScanned: 0, matched: 0 };
+  el.progSummary.textContent = `钱包 ${st.walletsDone}/${st.walletsTotal} · 分页 ${st.pagesFetched} · 交易 ${st.txsScanned} · 命中 ${st.matched}`;
+  const pct = st.walletsTotal > 0 ? Math.min(100, Math.round((st.walletsDone / st.walletsTotal) * 100)) : 0;
+  el.progBar.style.width = `${state.scanning && pct === 0 ? 6 : pct}%`;
+}
+
+function renderNoticesAndFailures() {
+  if (state.notices.length > 0) {
+    el.noticesBox.classList.remove('hidden');
+    clearEl(el.noticesBox);
+    const title = document.createElement('div');
+    title.style.fontWeight = '600';
+    title.textContent = `运行披露 (${state.notices.length})`;
+    el.noticesBox.appendChild(title);
+    for (const n of state.notices) {
+      const row = document.createElement('div');
+      row.textContent = `• ${safeText(n)}`;
+      el.noticesBox.appendChild(row);
+    }
+  } else {
+    el.noticesBox.classList.add('hidden');
+  }
+
+  if (state.failures.length > 0) {
+    el.failuresBox.classList.remove('hidden');
+    clearEl(el.failuresBox);
+    const head = document.createElement('div');
+    head.className = 'fail-head';
+    head.textContent = `部分失败 / 缺失 (${state.failures.length}) — 结果可能不完整`;
+    el.failuresBox.appendChild(head);
+
+    const list = document.createElement('div');
+    list.className = 'fail-list';
+    for (const f of state.failures) {
+      const item = document.createElement('div');
+      item.className = 'fail-item mono';
+      const prefix =
+        f.scope === 'wallet'
+          ? `[钱包 ${f.target?.label || ''}:${shortAddr(f.target?.address)}]`
+          : f.scope === 'tx'
+          ? `[交易 ${shortAddr(f.signature)}]`
+          : f.scope === 'no_price'
+          ? `[缺价 ${shortAddr(f.signature)}]`
+          : '[价格]';
+      item.textContent = `${prefix} ${safeText(f.message)}`;
+      list.appendChild(item);
+    }
+    el.failuresBox.appendChild(list);
+  } else {
+    el.failuresBox.classList.add('hidden');
+  }
+}
+
+function makeMiniBtn(label, title, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'mini-op';
+  b.textContent = label;
+  b.title = title;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function makeMiniLink(href, title) {
+  const a = document.createElement('a');
+  a.className = 'mini-op';
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.title = title;
+  a.textContent = '↗';
+  return a;
+}
+
+function renderResults() {
+  const sorted = sortResults(state.results, state.settings.sortBy);
+  el.resultCountBadge.textContent = String(sorted.length);
+  clearEl(el.resultsList);
+
+  if (sorted.length === 0) {
+    el.resultsEmpty.classList.remove('hidden');
+    if (state.scanning) {
+      el.resultsEmpty.textContent = '正在扫描目标钱包，匹配结果将实时流式显示…';
+    } else if (state.hasScanned && state.failures.length > 0) {
+      el.resultsEmpty.textContent = `扫描结束但发生 ${state.failures.length} 项错误/缺失，未得到完整空结果，请查看上方失败详情。`;
+    } else if (state.hasScanned && state.stopped) {
+      el.resultsEmpty.textContent = '扫描已手动停止，暂未命中匹配转账。';
+    } else if (state.hasScanned) {
+      el.resultsEmpty.textContent = '在当前时间窗口与价值容差内未找到匹配转账。';
+    } else {
+      el.resultsEmpty.textContent = '解析锚点并选择目标钱包后开始扫描。';
+    }
+    return;
+  }
+
+  el.resultsEmpty.classList.add('hidden');
+
+  for (const r of sorted) {
+    const card = document.createElement('article');
+    card.className = 'res-item';
+
+    // 1. 突出显示对手方 (收款方 / 发送方)
+    const cpRow = document.createElement('div');
+    cpRow.className = 'res-cp-row';
+    const roleBadge = document.createElement('span');
+    roleBadge.className = `badge ${r.counterpartyRole === 'recipient' ? 'badge-mint' : 'badge-blue'}`;
+    roleBadge.textContent = r.counterpartyRole === 'recipient' ? '收款方' : '发送方';
+
+    const cpLabel = labelFor(state.groups, r.counterparty);
+    const cpAddr = document.createElement('span');
+    cpAddr.className = 'res-cp-addr mono';
+    cpAddr.textContent = shortAddr(r.counterparty, 6);
+    cpAddr.title = r.counterparty;
+
+    const cpOps = document.createElement('div');
+    cpOps.className = 'addr-ops';
+    cpOps.append(
+      makeMiniBtn('复制', '复制对手方地址', () => copyText(r.counterparty, '对手方地址')),
+      makeMiniLink(solscanAccountUrl(r.counterparty), '在 Solscan 查看对手方'),
+    );
+
+    cpRow.append(roleBadge);
+    if (cpLabel) {
+      const lb = document.createElement('span');
+      lb.className = 'badge badge-muted';
+      lb.textContent = cpLabel;
+      cpRow.append(lb);
+    }
+    cpRow.append(cpAddr, cpOps);
+
+    // 2. 带符号时间差 / 价值差 / 代币
+    const diffs = document.createElement('div');
+    diffs.className = 'res-diffs mono';
+    const dtPill = document.createElement('span');
+    dtPill.className = `diff-pill ${r.dt >= 0 ? 'pos' : 'neg'}`;
+    dtPill.textContent = `Δt ${formatSignedDuration(r.dt)}`;
+
+    const dvPill = document.createElement('span');
+    dvPill.className = `diff-pill ${r.dv >= 0 ? 'pos' : 'neg'}`;
+    dvPill.textContent = `Δv ${formatSignedUsd(r.dv)} USDC`;
+
+    const tokBadge = document.createElement('span');
+    tokBadge.className = `badge ${r.token === 'SOL' ? 'badge-mint' : 'badge-blue'}`;
+    tokBadge.textContent = r.token;
+    diffs.append(dtPill, dvPill, tokBadge);
+
+    // 3. 金额、北京时间、目标钱包、交易签名
+    const grid = document.createElement('div');
+    grid.className = 'res-meta-grid';
+
+    const amtLine = document.createElement('div');
+    amtLine.className = 'res-line mono';
+    const amtStrong = document.createElement('span');
+    amtStrong.className = 'res-val-strong';
+    amtStrong.textContent = `${formatAmount(r.amount, r.token)} ${r.token}`;
+    const usdSpan = document.createElement('span');
+    usdSpan.textContent =
+      r.token === 'SOL' && r.price != null
+        ? `≈ ${formatUsd(r.usd)} USDC (@${formatPrice(r.price)})`
+        : `= ${formatUsd(r.usd)} USDC`;
+    amtLine.append(amtStrong, usdSpan);
+
+    const timeLine = document.createElement('div');
+    timeLine.className = 'res-line mono';
+    timeLine.textContent = `时间: ${formatTimestamp(r.blockTime, state.settings.timezone)} (${timezoneLabel(state.settings.timezone)})`;
+
+    const targetLine = document.createElement('div');
+    targetLine.className = 'res-line';
+    const tk = document.createElement('span');
+    tk.textContent = '目标:';
+    const tBadge = document.createElement('span');
+    tBadge.className = 'badge badge-muted';
+    tBadge.textContent = r.target?.label || '手动';
+    const tAddr = document.createElement('span');
+    tAddr.className = 'mono addr-v';
+    tAddr.textContent = shortAddr(r.target?.address, 5);
+    tAddr.title = r.target?.address || '';
+    const tOps = document.createElement('div');
+    tOps.className = 'addr-ops';
+    tOps.append(
+      makeMiniBtn('复制', '复制目标钱包地址', () => copyText(r.target?.address, '目标地址')),
+      makeMiniLink(solscanAccountUrl(r.target?.address), '在 Solscan 查看目标钱包'),
+    );
+    targetLine.append(tk, tBadge, tAddr, tOps);
+
+    const txLine = document.createElement('div');
+    txLine.className = 'res-line';
+    const sk = document.createElement('span');
+    sk.textContent = '交易:';
+    const sAddr = document.createElement('span');
+    sAddr.className = 'mono addr-v';
+    sAddr.textContent = shortAddr(r.signature, 6);
+    sAddr.title = r.signature;
+    const sOps = document.createElement('div');
+    sOps.className = 'addr-ops';
+    sOps.append(
+      makeMiniBtn('复制', '复制交易签名', () => copyText(r.signature, '交易签名')),
+      makeMiniLink(solscanTxUrl(r.signature), '在 Solscan 查看交易'),
+    );
+    txLine.append(sk, sAddr, sOps);
+
+    // 追踪结果是当前这笔转账的对手方，不是选中的扫描钱包。
+    const traceLine = document.createElement('div');
+    traceLine.className = 'res-line res-trace';
+    const traceLabel = document.createElement('span');
+    traceLabel.textContent = '追踪地址:';
+    const traceAddress = document.createElement('span');
+    traceAddress.className = 'mono trace-address';
+    traceAddress.textContent = r.counterparty;
+    const traceOps = document.createElement('div');
+    traceOps.className = 'addr-ops';
+    traceOps.append(
+      makeMiniBtn('复制', '复制完整追踪地址', () => copyText(r.counterparty, '追踪地址')),
+      makeMiniLink(solscanAccountUrl(r.counterparty), '在 Solscan 查看追踪地址'),
+    );
+    traceLine.append(traceLabel, traceAddress, traceOps);
+    grid.append(amtLine, timeLine, targetLine, txLine, traceLine);
+    card.append(cpRow, diffs, grid);
+    el.resultsList.appendChild(card);
+  }
+}
+
+// ---------- 业务动作 ----------
+
+function setActiveClients(client, fallbackClient) {
+  state.activeClients = [client, fallbackClient].filter(Boolean);
+}
+
+function resumeActiveClients() {
+  for (const c of state.activeClients) {
+    c?.resume?.();
+  }
+}
+
+function clearPausedUi() {
+  el.pauseBanner.classList.add('hidden');
+  el.rpcLiveStatus.classList.add('hidden');
+}
+
+function stopActiveOperation() {
+  state.abortCtrl?.abort();
+  resumeActiveClients();
+  clearPausedUi();
+}
+
+async function parseAndLoadAnchor(inputText, { force = false } = {}) {
+  if (state.scanning) {
+    setBanner(el.anchorMessage, 'warn', '扫描进行中，请先停止扫描后再解析新锚点');
+    return;
+  }
+  const parsed = parseAnchorInput(inputText);
+  if (!parsed.ok) {
+    setBanner(el.anchorMessage, 'err', parsed.error);
+    return;
+  }
+  if (!force && state.lastParsedSig === parsed.signature && state.anchorTx) {
+    return;
+  }
+
+  if (state.anchorLoading) {
+    stopActiveOperation();
+  }
+
+  const ctrl = new AbortController();
+  const onStatus = (evt) => {
+    if (state.abortCtrl !== ctrl || ctrl.signal.aborted) return;
+    handleRpcStatus(evt);
+  };
+
+  const built = await buildClients({ requestPermission: true, onStatus });
+  if (state.scanning) return;
+  if (!built.ok) {
+    setBanner(el.anchorMessage, 'warn', built.error);
+    if (!state.settings.rpcOpen) {
+      state.settings.rpcOpen = true;
+      renderRpc();
+    }
+    return;
+  }
+
+  state.anchorLoading = true;
+  state.abortCtrl = ctrl;
+  setActiveClients(built.client, built.fallbackClient);
+  clearPausedUi();
+  updateScanButton();
+  setBanner(el.anchorMessage, 'info', '正在拉取锚点交易并获取该分钟 SOL/USDC 价格…');
+
+  try {
+    const res = await loadAnchorTransaction({
+      input: parsed.signature,
+      client: built.client,
+      priceService,
+      txCache,
+      signal: ctrl.signal,
+    });
+    if (state.abortCtrl !== ctrl) return;
+    if (!res.ok) {
+      state.anchorTx = null;
+      state.lastParsedSig = null;
+      setBanner(el.anchorMessage, 'err', res.error);
+    } else {
+      state.anchorTx = res;
+      state.selectedTransferIdx = 0;
+      state.lastParsedSig = res.signature;
+      setBanner(el.anchorMessage, null, '');
+    }
+  } catch (err) {
+    if (state.abortCtrl !== ctrl) return;
+    if (err?.name === 'AbortError' || ctrl.signal.aborted) {
+      setBanner(el.anchorMessage, 'info', '已停止解析锚点交易');
+    } else {
+      setBanner(el.anchorMessage, 'err', err?.message || '解析锚点失败');
+    }
+  } finally {
+    if (state.abortCtrl === ctrl) {
+      state.anchorLoading = false;
+      state.abortCtrl = null;
+      state.activeClients = [];
+      clearPausedUi();
+      renderAnchor();
+    }
+  }
+}
+
+async function readCurrentSolscanTab() {
+  if (state.scanning) {
+    setBanner(el.anchorMessage, 'warn', '扫描进行中，请先停止扫描后再读取当前页');
+    return;
+  }
+  try {
+    let url = '';
+    if (globalThis.chrome?.tabs?.query) {
+      const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      url = typeof tabs?.[0]?.url === 'string' ? tabs[0].url : '';
+    }
+    if (!url && globalThis.chrome?.runtime?.sendMessage) {
+      const resp = await chrome.runtime.sendMessage({ type: 'sollink:getActiveSolscanTab' });
+      if (resp?.ok) url = resp.url;
+      else if (resp?.error) {
+        setBanner(el.anchorMessage, 'warn', resp.error);
+        return;
+      }
+    }
+    if (state.scanning) return;
+    if (!url || !isSolscanTxUrl(url)) {
+      setBanner(el.anchorMessage, 'warn', '当前活动标签页不是主网 Solscan 交易页 (solscan.io/tx/...)');
+      return;
+    }
+    el.anchorInput.value = url;
+    await parseAndLoadAnchor(url, { force: true });
+  } catch {
+    setBanner(el.anchorMessage, 'err', '读取当前标签页失败');
+  }
+}
+
+async function retryAnchorPrice() {
+  if (!state.anchorTx) return;
+  el.retryPriceBtn.disabled = true;
+  setBanner(el.anchorPriceErr, 'info', '正在重试获取 Binance 分钟价格…');
+  try {
+    const pr = await priceService.getPriceAt(state.anchorTx.blockTime);
+    if (pr.ok) {
+      state.anchorTx.priceStatus = { ok: true, price: pr.price, minuteMs: pr.minuteMs, error: null };
+      state.anchorTx.transfers = state.anchorTx.transfers.map((t) =>
+        t.token === 'SOL' ? { ...t, price: pr.price, usd: t.amount * pr.price } : t,
+      );
+      showToast('历史 SOL/USDC 价格已更新');
+    } else {
+      state.anchorTx.priceStatus = { ok: false, price: null, error: pr.error };
+    }
+  } finally {
+    el.retryPriceBtn.disabled = false;
+    renderAnchor();
+  }
+}
+
+async function testRpcLatency() {
+  el.rpcTestBtn.disabled = true;
+  el.rpcTestStatus.className = 'status-inline';
+  el.rpcTestStatus.textContent = '测速中…';
+  try {
+    const built = await buildClients({ requestPermission: true, onStatus: () => {} });
+    if (!built.ok) {
+      el.rpcTestStatus.className = 'status-inline err';
+      el.rpcTestStatus.textContent = safeText(built.error);
+      return;
+    }
+    const { ms, slot } = await built.client.ping();
+    el.rpcTestStatus.className = 'status-inline ok';
+    el.rpcTestStatus.textContent = `${ms} ms · Slot ${slot}`;
+  } catch (err) {
+    el.rpcTestStatus.className = 'status-inline err';
+    el.rpcTestStatus.textContent = safeText(err?.message || '连接失败');
+  } finally {
+    el.rpcTestBtn.disabled = false;
+  }
+}
+
+async function startScan() {
+  if (state.scanning || state.anchorLoading) return;
+  clearTimeout(state.autoParseTimer);
+  state.autoParseTimer = null;
+
+  const anchor = getSelectedAnchor();
+  if (!anchor) return;
+  if (anchor.usd == null) {
+    setBanner(el.anchorMessage, 'warn', '当前锚点缺少历史价格，请先重试价格或选择 USDC 转账');
+    return;
+  }
+
+  const { targets } = resolveTargets(state.groups, state.settings.selectedLabels, state.settings.manualTargets);
+  if (targets.length === 0) return;
+
+  const { window } = computeLiveRanges(anchor, state.settings);
+  if (!window) return;
+
+  const ctrl = new AbortController();
+  const onStatus = (evt) => {
+    if (state.abortCtrl !== ctrl || ctrl.signal.aborted) return;
+    handleRpcStatus(evt);
+  };
+
+  const built = await buildClients({ requestPermission: true, onStatus });
+  if (state.scanning || state.anchorLoading) return;
+  if (!built.ok) {
+    setBanner(el.anchorMessage, 'warn', built.error);
+    state.settings.rpcOpen = true;
+    renderRpc();
+    return;
+  }
+
+  state.scanning = true;
+  state.hasScanned = true;
+  state.stopped = false;
+  state.results = [];
+  state.notices = [];
+  state.failures = [];
+  state.stats = { walletsTotal: targets.length, walletsDone: 0, pagesFetched: 0, txsScanned: 0, matched: 0 };
+  state.abortCtrl = ctrl;
+  setActiveClients(built.client, built.fallbackClient);
+
+  clearPausedUi();
+  el.progPhase.textContent = '准备中…';
+  updateScanButton();
+  renderProgress();
+  renderNoticesAndFailures();
+  renderResults();
+
+  const phaseText = {
+    price: '获取 SOL/USDC 分钟价格…',
+    gtfa: 'Helius 分页过滤中…',
+    standard: '标准 RPC 准备中…',
+    signatures: '拉取签名分页…',
+    transactions: '拉取交易详情…',
+    wallet_done: '钱包完成',
+  };
+
+  try {
+    const res = await runScan({
+      anchor,
+      targets,
+      direction: state.settings.direction,
+      window,
+      tolerance: {
+        minus: state.settings.toleranceMinus,
+        plus: state.settings.tolerancePlus,
+      },
+      tokens: { ...state.settings.tokens },
+      client: built.client,
+      gtfa: built.gtfa,
+      fallbackClient: built.fallbackClient,
+      priceService,
+      txCache,
+      signal: state.abortCtrl.signal,
+      onEvent(evt) {
+        if (evt.type === 'progress') {
+          state.stats = evt.stats;
+          const who = evt.target ? `${evt.target.label}:${shortAddr(evt.target.address)}` : '';
+          el.progPhase.textContent = `${who} ${phaseText[evt.phase] || ''}`.trim();
+          renderProgress();
+        } else if (evt.type === 'result') {
+          state.results.push(evt.result);
+          if (state.stats) state.stats.matched = state.results.length;
+          renderProgress();
+          renderResults();
+        } else if (evt.type === 'notice') {
+          state.notices.push(evt.message);
+          renderNoticesAndFailures();
+        } else if (evt.type === 'failure') {
+          state.failures.push(evt.failure);
+          renderNoticesAndFailures();
+        }
+      },
+    });
+    state.stopped = res.stopped;
+    state.stats = res.stats;
+    el.progPhase.textContent = res.stopped
+      ? '已停止'
+      : res.failures.length > 0
+      ? `完成 (含 ${res.failures.length} 项失败)`
+      : '扫描完成';
+  } catch (err) {
+    if (err?.name !== 'AbortError') {
+      state.failures.push({ scope: 'wallet', message: safeText(err?.message || '扫描发生异常') });
+    }
+    el.progPhase.textContent = '扫描中止';
+  } finally {
+    if (state.abortCtrl === ctrl) {
+      state.scanning = false;
+      state.abortCtrl = null;
+      state.activeClients = [];
+      clearPausedUi();
+      updateScanButton();
+      renderProgress();
+      renderNoticesAndFailures();
+      renderResults();
+    }
+  }
+}
+
+function appendManualTarget(address) {
+  if (!address) return;
+  const cur = state.settings.manualTargets.trim();
+  if (cur.includes(address)) {
+    showToast('该地址已在手动目标中');
+    return;
+  }
+  state.settings.manualTargets = cur ? `${cur}\n${address}` : address;
+  persistSettings().then(() => {
+    renderTargets();
+    showToast('已加入手动目标');
+  });
+}
+
+// ---------- 事件绑定 ----------
+
+function bindEvents() {
+  for (const btn of el.tzBtns) {
+    btn.addEventListener('click', async () => {
+      const nextTz = btn.dataset.timezone === 'beijing' ? 'beijing' : 'utc';
+      if (state.settings.timezone === nextTz) return;
+      state.settings.timezone = nextTz;
+      renderTimezone();
+      renderAnchor();
+      renderResults();
+      await persistSettings();
+    });
+  }
+
+  el.rpcToggleBtn.addEventListener('click', async () => {
+    state.settings.rpcOpen = !state.settings.rpcOpen;
+    await persistSettings();
+    renderRpc();
+  });
+
+  for (const btn of el.rpcModeBtns) {
+    btn.addEventListener('click', async () => {
+      state.settings.rpc.mode = btn.dataset.rpcMode;
+      await persistSettings();
+      renderRpc();
+    });
+  }
+
+  const bindSecretInput = (inputEl, revealBtn, field) => {
+    inputEl.addEventListener('input', async () => {
+      state.settings.rpc[field] = inputEl.value.trim();
+      await persistSettings();
+      renderRpc();
+    });
+    revealBtn.addEventListener('click', () => {
+      const hidden = inputEl.type === 'password';
+      inputEl.type = hidden ? 'text' : 'password';
+      revealBtn.textContent = hidden ? '隐' : '显';
+    });
+  };
+  bindSecretInput(el.heliusUrlInput, el.heliusRevealBtn, 'heliusUrl');
+  bindSecretInput(el.customUrlInput, el.customRevealBtn, 'customUrl');
+
+  el.intervalInput.addEventListener('change', async () => {
+    const raw = el.intervalInput.value.trim();
+    const parsed = raw === '' ? DEFAULT_SETTINGS.rpc.intervalMs : Number(raw);
+    state.settings.rpc.intervalMs = Number.isFinite(parsed)
+      ? Math.max(0, Math.min(10_000, Math.round(parsed)))
+      : DEFAULT_SETTINGS.rpc.intervalMs;
+    await persistSettings();
+    renderRpc();
+  });
+
+  el.fallbackPublicCheck.addEventListener('change', async () => {
+    state.settings.rpc.fallbackPublic = el.fallbackPublicCheck.checked;
+    await persistSettings();
+  });
+
+  el.rpcTestBtn.addEventListener('click', testRpcLatency);
+
+  // 锚点输入与自动解析
+  el.readTabBtn.addEventListener('click', readCurrentSolscanTab);
+  el.parseAnchorBtn.addEventListener('click', () => parseAndLoadAnchor(el.anchorInput.value, { force: true }));
+  el.anchorInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !state.scanning) parseAndLoadAnchor(el.anchorInput.value, { force: true });
+  });
+  el.anchorInput.addEventListener('input', () => {
+    clearTimeout(state.autoParseTimer);
+    if (state.scanning) return;
+    const val = el.anchorInput.value.trim();
+    if (!val) {
+      setBanner(el.anchorMessage, null, '');
+      return;
+    }
+    const parsed = parseAnchorInput(val);
+    if (parsed.ok) {
+      state.autoParseTimer = setTimeout(() => parseAndLoadAnchor(val), 250);
+    }
+  });
+  el.retryPriceBtn.addEventListener('click', retryAnchorPrice);
+
+  el.anchorFromCopyBtn.addEventListener('click', () => copyText(getSelectedAnchor()?.from, '发送方地址'));
+  el.anchorToCopyBtn.addEventListener('click', () => copyText(getSelectedAnchor()?.to, '收款方地址'));
+  el.anchorSigCopyBtn.addEventListener('click', () => copyText(getSelectedAnchor()?.signature, '交易签名'));
+  el.anchorFromAddBtn.addEventListener('click', () => appendManualTarget(getSelectedAnchor()?.from));
+  el.anchorToAddBtn.addEventListener('click', () => appendManualTarget(getSelectedAnchor()?.to));
+
+  // 目标钱包与分组管理
+  el.manualTargetsInput.addEventListener('input', async () => {
+    state.settings.manualTargets = el.manualTargetsInput.value;
+    await persistSettings();
+    renderTargets();
+  });
+
+  el.manageGroupsBtn.addEventListener('click', () => {
+    const open = el.groupManager.classList.toggle('hidden');
+    el.manageGroupsBtn.setAttribute('aria-expanded', String(!open));
+    if (!open) renderGroupManager();
+  });
+  el.closeManagerBtn.addEventListener('click', () => {
+    el.groupManager.classList.add('hidden');
+    el.manageGroupsBtn.setAttribute('aria-expanded', 'false');
+  });
+
+  el.gmCreateBtn.addEventListener('click', async () => {
+    const label = el.gmLabelInput.value.trim();
+    const bulk = el.gmBulkInput.value;
+    try {
+      let res;
+      if (label) {
+        res = createGroup(state.groups, label, bulk);
+      } else {
+        res = addAddresses(state.groups, '', bulk);
+      }
+      state.groups = res.groups;
+      await persistGroups();
+      const parts = [`新增 ${res.report.added}`];
+      if (res.report.createdGroups?.length) parts.push(`新建组 ${res.report.createdGroups.join(',')}`);
+      if (res.report.duplicates) parts.push(`去重 ${res.report.duplicates}`);
+      if (res.report.invalid.length) parts.push(`无效行 ${res.report.invalid.length}`);
+      setBanner(el.gmReport, res.report.invalid.length ? 'warn' : 'ok', parts.join(' · '));
+      if (res.report.invalid.length === 0) {
+        el.gmLabelInput.value = '';
+        el.gmBulkInput.value = '';
+      }
+      renderTargets();
+      renderGroupManager();
+      renderAnchor();
+    } catch (err) {
+      setBanner(el.gmReport, 'err', err.message);
+    }
+  });
+
+  let confirmReset = false;
+  el.gmResetBtn.addEventListener('click', async () => {
+    if (!confirmReset) {
+      confirmReset = true;
+      el.gmResetBtn.textContent = '确认恢复?';
+      setTimeout(() => {
+        confirmReset = false;
+        el.gmResetBtn.textContent = '恢复默认';
+      }, 3000);
+      return;
+    }
+    confirmReset = false;
+    el.gmResetBtn.textContent = '恢复默认';
+    state.groups = await store.resetGroupsFromSeed();
+    await persistGroups();
+    setBanner(el.gmReport, 'ok', '已从内置 wallets.json 恢复默认分组');
+    renderTargets();
+    renderGroupManager();
+    renderAnchor();
+  });
+
+  // 方向与筛选
+  for (const btn of el.dirBtns) {
+    btn.addEventListener('click', async () => {
+      state.settings.direction = btn.dataset.direction;
+      await persistSettings();
+      renderFilters();
+    });
+  }
+
+  for (const btn of el.presetBtns) {
+    btn.addEventListener('click', async () => {
+      state.settings.windowMinutes = Number(btn.dataset.win);
+      await persistSettings();
+      renderFilters();
+    });
+  }
+
+  el.windowMinutesInput.addEventListener('input', async () => {
+    const raw = el.windowMinutesInput.value.trim();
+    if (raw === '') return;
+    const v = Number(raw);
+    if (Number.isFinite(v) && v >= 0.1 && v <= 10_080) {
+      state.settings.windowMinutes = v;
+      await persistSettings();
+      renderFilters();
+    }
+  });
+
+  el.windowMinutesInput.addEventListener('change', async () => {
+    const raw = el.windowMinutesInput.value.trim();
+    const v = raw === '' ? NaN : Number(raw);
+    state.settings.windowMinutes = Number.isFinite(v) && v >= 0.1 && v <= 10_080
+      ? v
+      : DEFAULT_SETTINGS.windowMinutes;
+    await persistSettings();
+    renderFilters();
+  });
+
+  const bindTol = (inputEl, key) => {
+    inputEl.addEventListener('input', async () => {
+      const raw = inputEl.value.trim();
+      if (raw === '') return;
+      const v = Number(raw);
+      if (Number.isFinite(v) && v >= 0) {
+        state.settings[key] = v;
+        await persistSettings();
+        renderLiveRanges();
+      }
+    });
+    inputEl.addEventListener('change', async () => {
+      const raw = inputEl.value.trim();
+      const v = raw === '' ? NaN : Number(raw);
+      state.settings[key] = Number.isFinite(v) && v >= 0
+        ? v
+        : DEFAULT_SETTINGS[key];
+      await persistSettings();
+      renderFilters();
+    });
+  };
+  bindTol(el.tolMinusInput, 'toleranceMinus');
+  bindTol(el.tolPlusInput, 'tolerancePlus');
+
+  const bindTok = (checkEl, key) => {
+    checkEl.addEventListener('change', async () => {
+      state.settings.tokens[key] = checkEl.checked;
+      await persistSettings();
+      updateScanButton();
+    });
+  };
+  bindTok(el.tokenSolCheck, 'SOL');
+  bindTok(el.tokenUsdcCheck, 'USDC');
+
+  for (const btn of el.sortBtns) {
+    btn.addEventListener('click', async () => {
+      state.settings.sortBy = btn.dataset.sort;
+      await persistSettings();
+      renderFilters();
+      renderResults();
+    });
+  }
+
+  // 扫描、停止、手动继续
+  el.scanBtn.addEventListener('click', startScan);
+  el.stopBtn.addEventListener('click', stopActiveOperation);
+  el.pauseStopBtn.addEventListener('click', stopActiveOperation);
+  el.resumeBtn.addEventListener('click', resumeActiveClients);
+}
+
+// ---------- 启动初始化 ----------
+
+async function init() {
+  if (!canReadCurrentTab) el.readTabBtn.classList.add('hidden');
+  store.onStorageWarning(renderStorageWarning);
+  const [settings, groups] = await Promise.all([store.loadSettings(), store.loadGroups()]);
+  state.settings = settings;
+  state.groups = groups;
+  scheduler.setInterval(state.settings.rpc.intervalMs);
+
+  bindEvents();
+  renderStorageWarning();
+  renderTimezone();
+  renderRpc();
+  renderTargets();
+  renderFilters();
+  renderAnchor();
+  renderResults();
+}
+
+init();
+})();
+})();
+  </script>
+</body>
+</html>
