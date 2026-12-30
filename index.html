@@ -918,6 +918,15 @@ button {
   gap: 3px;
 }
 
+.tol-box.tol-disabled {
+  opacity: 0.45;
+}
+
+.tol-box input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .tol-sign {
   color: var(--text-muted);
   font-weight: 700;
@@ -1579,20 +1588,20 @@ body.mobile-app .toast {
       <div class="filter-row">
         <span class="filter-k">容差 USDC</span>
         <div class="tol-pair">
-          <label class="tol-box">
+          <label id="tolMinusBox" class="tol-box">
             <span class="tol-sign">-</span>
-            <input id="tolMinusInput" class="input input-num mono" type="number" inputmode="decimal" min="0" step="1" value="5" />
+            <input id="tolMinusInput" class="input input-num mono" type="number" inputmode="decimal" min="0" step="any" value="5" />
           </label>
-          <label class="tol-box">
+          <label id="tolPlusBox" class="tol-box">
             <span class="tol-sign">+</span>
-            <input id="tolPlusInput" class="input input-num mono" type="number" inputmode="decimal" min="0" step="1" value="5" />
+            <input id="tolPlusInput" class="input input-num mono" type="number" inputmode="decimal" min="0" step="any" value="5" />
           </label>
         </div>
       </div>
 
       <div id="liveRangeBox" class="live-range mono">
         <div id="liveTimeRange">时间范围：请先解析锚点交易（不含锚点同秒）</div>
-        <div id="liveValueRange">价值范围：—</div>
+        <div id="liveValueRange">价值: 请先解析锚点交易（正向仅用 - 容差，含下限、不含锚点）</div>
       </div>
     </section>
 
@@ -1733,10 +1742,46 @@ function formatUsd(value) {
   return fixed(value, 2, false);
 }
 
+/** 实时价值区间边界格式化: 至少 minDecimals 位, 最多 maxDecimals 位并去掉尾部多余 0 */
+function formatUsdPrecise(value, { minDecimals = 2, maxDecimals = 6 } = {}) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  const minD = Math.max(0, Math.floor(minDecimals));
+  const maxD = Math.max(minD, Math.min(12, Math.floor(maxDecimals)));
+  const neg = value < 0;
+  let s = Math.abs(value).toFixed(maxD);
+  if (s.includes('.')) {
+    let [i, f] = s.split('.');
+    while (f.length > minD && f.endsWith('0')) f = f.slice(0, -1);
+    s = f ? `${i}.${f}` : i;
+  }
+  const isZero = !/[1-9]/.test(s);
+  const [i, f] = s.split('.');
+  return (neg && !isZero ? '-' : '') + groupDigits(i) + (f ? `.${f}` : '');
+}
+
 function formatSignedUsd(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   const sign = value < 0 || Object.is(value, -0) ? '-' : '+';
   return sign + fixed(Math.abs(value), 2, false);
+}
+
+/** 结果卡片带符号价值差: 常规差值 (>=0.01) 保留 2 位，微小非零差值自适应精度避免显示 +0.00/-0.00 */
+function formatSignedUsdDelta(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  const sign = value < 0 || Object.is(value, -0) ? '-' : '+';
+  const abs = Math.abs(value);
+  if (abs === 0 || abs >= 0.01) return sign + fixed(abs, 2, false);
+  const firstNonZero = Math.ceil(-Math.log10(abs));
+  const maxDecimals = Math.min(18, Math.max(6, firstNonZero + 2));
+  let s = abs.toFixed(maxDecimals);
+  if (s.includes('.')) {
+    let [i, f] = s.split('.');
+    while (f.length > 2 && f.endsWith('0')) f = f.slice(0, -1);
+    s = `${i}.${f}`;
+  }
+  if (!/[1-9]/.test(s)) return sign + abs.toExponential(2);
+  const [i, f] = s.split('.');
+  return sign + groupDigits(i) + (f ? `.${f}` : '');
 }
 
 function formatPrice(value) {
@@ -1750,139 +1795,11 @@ function shortAddr(address, n = 4) {
   return `${address.slice(0, n)}…${address.slice(-n)}`;
 }
 
-return { formatUtc, formatBeijing, formatTimestamp, timezoneLabel, computeWindow, formatSignedDuration, groupDigits, formatAmount, formatUsd, formatSignedUsd, formatPrice, shortAddr };
+return { formatUtc, formatBeijing, formatTimestamp, timezoneLabel, computeWindow, formatSignedDuration, groupDigits, formatAmount, formatUsd, formatUsdPrecise, formatSignedUsd, formatSignedUsdDelta, formatPrice, shortAddr };
 })();
 
-// --- module 1: extension/src/base58.js ---
+// --- module 1: extension/src/constants.js ---
 const __m_1 = (() => {
-// Base58 (Bitcoin 字母表) 编解码与 Solana 地址/签名校验。纯函数, 无依赖。
-const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-const INDEX = new Map([...ALPHABET].map((c, i) => [c, i]));
-
-function decodeBase58(str) {
-  if (typeof str !== 'string' || str.length === 0) throw new Error('Base58: 空字符串');
-  let zeros = 0;
-  while (zeros < str.length && str[zeros] === '1') zeros++;
-  const bytes = []; // 小端 base256
-  for (const ch of str) {
-    const v = INDEX.get(ch);
-    if (v === undefined) throw new Error('Base58: 非法字符');
-    let carry = v;
-    for (let j = 0; j < bytes.length; j++) {
-      carry += bytes[j] * 58;
-      bytes[j] = carry & 0xff;
-      carry >>= 8;
-    }
-    while (carry > 0) {
-      bytes.push(carry & 0xff);
-      carry >>= 8;
-    }
-  }
-  const out = new Uint8Array(zeros + bytes.length);
-  for (let i = 0; i < bytes.length; i++) out[out.length - 1 - i] = bytes[i];
-  return out;
-}
-
-function encodeBase58(bytes) {
-  const src = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
-  let zeros = 0;
-  while (zeros < src.length && src[zeros] === 0) zeros++;
-  const digits = [];
-  for (let i = zeros; i < src.length; i++) {
-    let carry = src[i];
-    for (let j = 0; j < digits.length; j++) {
-      carry += digits[j] << 8;
-      digits[j] = carry % 58;
-      carry = (carry / 58) | 0;
-    }
-    while (carry > 0) {
-      digits.push(carry % 58);
-      carry = (carry / 58) | 0;
-    }
-  }
-  let out = '1'.repeat(zeros);
-  for (let i = digits.length - 1; i >= 0; i--) out += ALPHABET[digits[i]];
-  return out;
-}
-
-function decodedLength(str, min, max) {
-  if (typeof str !== 'string' || str.length < min || str.length > max) return -1;
-  try {
-    return decodeBase58(str).length;
-  } catch {
-    return -1;
-  }
-}
-
-/** Solana 公钥: Base58 解码后恰好 32 字节 */
-function isValidAddress(str) {
-  return decodedLength(str, 32, 44) === 32;
-}
-
-/** Solana 交易签名: Base58 解码后恰好 64 字节 */
-function isValidSignature(str) {
-  return decodedLength(str, 64, 88) === 64;
-}
-
-return { decodeBase58, encodeBase58, isValidAddress, isValidSignature };
-})();
-
-// --- module 2: extension/src/parse.js ---
-const __m_2 = (() => {
-// 解析用户输入的锚点 (Solscan 交易链接或纯签名) 以及生成 Solscan 链接。
-const { isValidAddress, isValidSignature } = __m_1;
-
-const SOLSCAN_HOSTS = new Set(['solscan.io', 'www.solscan.io']);
-
-function checkSignature(sig) {
-  if (isValidSignature(sig)) return { ok: true, signature: sig };
-  return { ok: false, error: '不是有效的交易签名 (需 Base58 编码的 64 字节签名)' };
-}
-
-function parseAnchorInput(input) {
-  const text = String(input ?? '').trim();
-  if (!text) return { ok: false, error: '请输入 Solscan 交易链接或交易签名' };
-  const looksLikeUrl = /^https?:\/\//i.test(text) || /^(www\.)?solscan\.io\//i.test(text) || text.includes('/');
-  if (!looksLikeUrl) return checkSignature(text);
-
-  let url;
-  try {
-    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
-  } catch {
-    return { ok: false, error: '链接格式无效' };
-  }
-  if (!SOLSCAN_HOSTS.has(url.hostname.toLowerCase())) {
-    return { ok: false, error: '仅支持 solscan.io 的交易链接' };
-  }
-  const m = url.pathname.match(/^\/tx\/([1-9A-HJ-NP-Za-km-z]+)\/?$/);
-  if (!m) return { ok: false, error: '链接中未找到交易签名 (应为 solscan.io/tx/<签名>)' };
-  const cluster = (url.searchParams.get('cluster') || '').toLowerCase();
-  if (cluster && cluster !== 'mainnet' && cluster !== 'mainnet-beta') {
-    return { ok: false, error: '仅支持主网交易 (链接指定了非主网 cluster)' };
-  }
-  return checkSignature(m[1]);
-}
-
-function isSolscanTxUrl(url) {
-  if (typeof url !== 'string' || !url) return false;
-  return parseAnchorInput(url).ok && /solscan\.io\/tx\//i.test(url);
-}
-
-function solscanTxUrl(signature) {
-  if (!isValidSignature(signature)) throw new Error('无效签名');
-  return `https://solscan.io/tx/${signature}`;
-}
-
-function solscanAccountUrl(address) {
-  if (!isValidAddress(address)) throw new Error('无效地址');
-  return `https://solscan.io/account/${address}`;
-}
-
-return { parseAnchorInput, isSolscanTxUrl, solscanTxUrl, solscanAccountUrl };
-})();
-
-// --- module 3: extension/src/constants.js ---
-const __m_3 = (() => {
 // Solana 主网常量
 const SYSTEM_PROGRAM_ID = '11111111111111111111111111111111';
 const TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
@@ -1898,10 +1815,10 @@ const BINANCE_KLINES_URL = 'https://data-api.binance.vision/api/v3/klines';
 return { SYSTEM_PROGRAM_ID, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, ATA_PROGRAM_ID, USDC_MINT, USDC_DECIMALS, LAMPORTS_PER_SOL, PUBLIC_RPC_URL, BINANCE_KLINES_URL };
 })();
 
-// --- module 4: extension/src/price.js ---
-const __m_4 = (() => {
+// --- module 2: extension/src/price.js ---
+const __m_2 = (() => {
 // Binance 公共行情 (data-api.binance.vision) SOLUSDC 1 分钟 K 线: 按分钟收盘价估值, 带缓存, 失败显式报告。
-const { BINANCE_KLINES_URL } = __m_3;
+const { BINANCE_KLINES_URL } = __m_1;
 
 const MIN_MS = 60_000;
 const CHUNK = 1000;
@@ -2055,11 +1972,11 @@ function createPriceService({
 return { PriceError, valueUsd, createPriceService };
 })();
 
-// --- module 5: extension/src/transfers.js ---
-const __m_5 = (() => {
+// --- module 3: extension/src/transfers.js ---
+const __m_3 = (() => {
 // 从 jsonParsed 交易中提取成功的 SOL (System transfer) 与主网原生 USDC (transfer / transferChecked) 转账,
 // 覆盖外层与内层指令; USDC 收发方通过 pre/postTokenBalances 的 owner 映射还原为钱包地址。
-const { SYSTEM_PROGRAM_ID, TOKEN_PROGRAM_ID, USDC_MINT, USDC_DECIMALS, LAMPORTS_PER_SOL } = __m_3;
+const { SYSTEM_PROGRAM_ID, TOKEN_PROGRAM_ID, USDC_MINT, USDC_DECIMALS, LAMPORTS_PER_SOL } = __m_1;
 
 const keyOf = (k) => (typeof k === 'string' ? k : k?.pubkey);
 
@@ -2184,13 +2101,514 @@ function extractTransfers(tx, opts = {}) {
 return { accountKeys, buildTokenAccountMap, transferKey, isSuccessful, extractTransfers };
 })();
 
-// --- module 6: extension/src/anchor.js ---
+// --- module 4: extension/src/match.js ---
+const __m_4 = (() => {
+// 候选转账匹配评估与结果排序 (纯函数)。
+const { valueUsd } = __m_2;
+const { transferKey } = __m_3;
+
+const TOKEN_DECIMALS = Object.freeze({ USDC: 6, SOL: 9 });
+const MAX_DECIMAL_EXP = 1000;
+
+function normalizeDec(int, scale) {
+  let v = int;
+  let s = scale;
+  if (v === 0n) return { int: 0n, scale: 0 };
+  while (s > 0 && v % 10n === 0n) {
+    v /= 10n;
+    s--;
+  }
+  return { int: v, scale: s };
+}
+
+/**
+ * 仅对纯 JS 浮点尾差 (例如 0.1*0.2=0.020000000000000004, 0.29*100=28.999999999999996)
+ * 收敛到 15 位有效数字; 不影响整数、大额真实单位 (如 299999999.999999) 或真实微小差值。
+ */
+function cleanFloatStr(n) {
+  if (n === 0) return '0';
+  const s = String(n);
+  if (Number.isSafeInteger(n)) return s;
+  const mantissa = s.split(/[eE]/)[0];
+  if (mantissa.includes('.') && /(?:0{8,}|9{8,})\d{0,2}$/.test(mantissa)) {
+    const c15 = Number(n.toPrecision(15));
+    if (c15 !== n && Math.abs(n - c15) <= 2 * Number.EPSILON * Math.max(Math.abs(n), Math.abs(c15))) {
+      return String(c15);
+    }
+  }
+  return s;
+}
+
+function parseDecimalString(str) {
+  const trimmed = str.trim();
+  const m = trimmed.match(/^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/);
+  if (!m) return null;
+  const sign = m[1] === '-' ? -1n : 1n;
+  const intPart = m[2] ?? '';
+  const fracPart = m[3] ?? m[4] ?? '';
+  const exp = m[5] ? Number(m[5]) : 0;
+  if (!Number.isFinite(exp) || Math.abs(exp) > MAX_DECIMAL_EXP) return null;
+  const digits = (intPart + fracPart).replace(/^0+(?=\d)/, '') || '0';
+  if (digits === '0') return { int: 0n, scale: 0 };
+  let scale = fracPart.length - exp;
+  let intVal = BigInt(digits);
+  if (scale < 0) {
+    intVal *= 10n ** BigInt(-scale);
+    scale = 0;
+  }
+  return normalizeDec(sign * intVal, scale);
+}
+
+function parseDecimal(value, { cleanFloat = true } = {}) {
+  if (value == null || typeof value === 'boolean') return null;
+  if (typeof value === 'string') return parseDecimalString(value);
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return null;
+    return parseDecimalString(cleanFloat ? cleanFloatStr(value) : String(value));
+  }
+  return null;
+}
+
+function decCompare(a, b) {
+  const maxScale = Math.max(a.scale, b.scale);
+  const ai = a.scale === maxScale ? a.int : a.int * 10n ** BigInt(maxScale - a.scale);
+  const bi = b.scale === maxScale ? b.int : b.int * 10n ** BigInt(maxScale - b.scale);
+  return ai < bi ? -1 : ai > bi ? 1 : 0;
+}
+
+function decAdd(a, b) {
+  const maxScale = Math.max(a.scale, b.scale);
+  const ai = a.scale === maxScale ? a.int : a.int * 10n ** BigInt(maxScale - a.scale);
+  const bi = b.scale === maxScale ? b.int : b.int * 10n ** BigInt(maxScale - b.scale);
+  return normalizeDec(ai + bi, maxScale);
+}
+
+function decSub(a, b) {
+  const maxScale = Math.max(a.scale, b.scale);
+  const ai = a.scale === maxScale ? a.int : a.int * 10n ** BigInt(maxScale - a.scale);
+  const bi = b.scale === maxScale ? b.int : b.int * 10n ** BigInt(maxScale - b.scale);
+  return normalizeDec(ai - bi, maxScale);
+}
+
+function decMul(a, b) {
+  return normalizeDec(a.int * b.int, a.scale + b.scale);
+}
+
+function decToString(d) {
+  if (d.int === 0n) return '0';
+  const neg = d.int < 0n;
+  const abs = (neg ? -d.int : d.int).toString();
+  if (d.scale === 0) return (neg ? '-' : '') + abs;
+  if (abs.length <= d.scale) return `${neg ? '-' : ''}0.${'0'.repeat(d.scale - abs.length)}${abs}`;
+  const split = abs.length - d.scale;
+  return `${neg ? '-' : ''}${abs.slice(0, split)}.${abs.slice(split)}`;
+}
+
+function decToNumber(d) {
+  return Number(decToString(d));
+}
+
+function parseRawBigInt(raw) {
+  if (typeof raw === 'bigint' && raw >= 0n) return raw;
+  if (typeof raw === 'string' && /^\d+$/.test(raw.trim())) return BigInt(raw.trim());
+  if (typeof raw === 'number' && Number.isSafeInteger(raw) && raw >= 0) return BigInt(raw);
+  return null;
+}
+
+function exactTokenAmount(item) {
+  if (!item || typeof item !== 'object') return null;
+  const decimals = TOKEN_DECIMALS[item.token];
+  const rawInt = decimals != null ? parseRawBigInt(item.raw) : null;
+  if (rawInt != null) {
+    const rawDec = normalizeDec(rawInt, decimals);
+    if (item.amount == null) return rawDec;
+    if (typeof item.amount === 'number' && Number.isFinite(item.amount)) {
+      const divNum = Number(rawInt) / 10 ** decimals;
+      const decNum = decToNumber(rawDec);
+      if (item.amount === divNum || item.amount === decNum) {
+        return rawDec;
+      }
+    }
+  }
+  return parseDecimal(item.amount);
+}
+
+function exactAnchorUsd(anchor) {
+  if (!anchor || typeof anchor !== 'object') return null;
+  const hasUsdNum = typeof anchor.usd === 'number' && Number.isFinite(anchor.usd);
+  const hasUsdStr = typeof anchor.usd === 'string' && anchor.usd.trim() !== '';
+
+  if (anchor.token === 'USDC') {
+    const amt = exactTokenAmount(anchor);
+    if (amt) {
+      if (!hasUsdNum && !hasUsdStr) return amt;
+      if (hasUsdNum) {
+        const rawInt = parseRawBigInt(anchor.raw);
+        const rawDiv = rawInt != null ? Number(rawInt) / 1e6 : null;
+        if (anchor.usd === decToNumber(amt) || (rawDiv != null && anchor.usd === rawDiv) || anchor.usd === anchor.amount) {
+          return amt;
+        }
+      }
+    }
+  } else if (anchor.token === 'SOL') {
+    const priceDec = parseDecimal(anchor.price);
+    const amt = exactTokenAmount(anchor);
+    if (amt && priceDec) {
+      const prod = decMul(amt, priceDec);
+      if (!hasUsdNum && !hasUsdStr) return prod;
+      if (hasUsdNum) {
+        const prodNum = decToNumber(prod);
+        const mulNum = typeof anchor.amount === 'number' && Number.isFinite(anchor.amount)
+          ? anchor.amount * Number(anchor.price)
+          : null;
+        if (anchor.usd === prodNum || (mulNum != null && anchor.usd === mulNum)) {
+          return prod;
+        }
+      }
+    }
+  }
+
+  if (hasUsdStr) return parseDecimal(anchor.usd);
+  if (hasUsdNum) return parseDecimal(anchor.usd);
+  return null;
+}
+
+function parseToleranceDecimal(raw) {
+  const d = parseDecimal(raw);
+  if (!d || d.int <= 0n) return { int: 0n, scale: 0 };
+  if (!Number.isFinite(decToNumber(d))) return { int: 0n, scale: 0 };
+  return d;
+}
+
+function isDecimalInRange(candDec, anchorDec, direction, tolDec) {
+  if (!candDec || !anchorDec || !tolDec || tolDec.int <= 0n) return false;
+  const dvDec = decSub(candDec, anchorDec);
+  if (direction === 'forward') {
+    return dvDec.int < 0n && decCompare(dvDec, { int: -tolDec.int, scale: tolDec.scale }) >= 0;
+  }
+  if (direction === 'backward') {
+    return dvDec.int > 0n && decCompare(dvDec, tolDec) <= 0;
+  }
+  return false;
+}
+
+/**
+ * 按追踪方向计算单向 USDC 价值区间:
+ *   forward:  [anchor - minus, anchor)  含外侧下限，不含锚点 (仅用 minus)
+ *   backward: (anchor, anchor + plus]   不含锚点，含外侧上限 (仅用 plus)
+ * 有效容差为 0 时返回 empty: true (无匹配)。
+ */
+function computeValueRange(anchorUsd, direction, tolerance) {
+  if (typeof anchorUsd !== 'number' || !Number.isFinite(anchorUsd)) return null;
+  const anchorDec = parseDecimal(anchorUsd);
+  if (!anchorDec) return null;
+  if (direction === 'forward') {
+    const tolDec = parseToleranceDecimal(tolerance?.minus);
+    const tol = decToNumber(tolDec);
+    return {
+      direction: 'forward',
+      anchorUsd,
+      tolerance: tol,
+      min: decToNumber(decSub(anchorDec, tolDec)),
+      max: anchorUsd,
+      minInclusive: true,
+      maxInclusive: false,
+      empty: tolDec.int <= 0n,
+    };
+  }
+  if (direction === 'backward') {
+    const tolDec = parseToleranceDecimal(tolerance?.plus);
+    const tol = decToNumber(tolDec);
+    return {
+      direction: 'backward',
+      anchorUsd,
+      tolerance: tol,
+      min: anchorUsd,
+      max: decToNumber(decAdd(anchorDec, tolDec)),
+      minInclusive: false,
+      maxInclusive: true,
+      empty: tolDec.int <= 0n,
+    };
+  }
+  return null;
+}
+
+/** 判断未四舍五入的候选 USDC 估值是否落入单向价值区间 (精确十进制 BigInt 比较) */
+function isUsdInValueRange(usd, range) {
+  if (!range || range.empty) return false;
+  const candDec = parseDecimal(usd);
+  const anchorDec = parseDecimal(range.anchorUsd);
+  const tolDec = parseToleranceDecimal(range.tolerance);
+  return isDecimalInRange(candDec, anchorDec, range.direction, tolDec);
+}
+
+/**
+ * 评估单条转账是否匹配锚点条件。
+ * 返回:
+ *   { status: 'match', result }
+ *   { status: 'no_price', transfer, target }
+ *   { status: 'skip', reason: 'anchor' | 'token' | 'time' | 'self' | 'direction' | 'value' }
+ */
+function evaluateTransfer({ anchor, target, direction, window, tolerance, tokens, priceAt, transfer }) {
+  const key = transferKey(transfer);
+  const anchorKey = anchor?.key ?? (anchor?.signature != null ? `${anchor.signature}:${anchor.index}` : null);
+  if (anchorKey && key === anchorKey) return { status: 'skip', reason: 'anchor' };
+
+  if (!tokens?.[transfer.token]) return { status: 'skip', reason: 'token' };
+
+  const bt = transfer.blockTime;
+  const anchorTime = anchor?.blockTime;
+  const winStart = window?.start;
+  const winEnd = window?.end;
+  if (
+    typeof bt !== 'number' ||
+    !Number.isFinite(bt) ||
+    typeof anchorTime !== 'number' ||
+    !Number.isFinite(anchorTime) ||
+    typeof winStart !== 'number' ||
+    !Number.isFinite(winStart) ||
+    typeof winEnd !== 'number' ||
+    !Number.isFinite(winEnd) ||
+    winStart > winEnd ||
+    bt < winStart ||
+    bt > winEnd
+  ) {
+    return { status: 'skip', reason: 'time' };
+  }
+  if (direction === 'forward' && bt <= anchorTime) {
+    return { status: 'skip', reason: 'time' };
+  }
+  if (direction === 'backward' && bt >= anchorTime) {
+    return { status: 'skip', reason: 'time' };
+  }
+
+  const wallet = target.address;
+  if (transfer.from === wallet && transfer.to === wallet) return { status: 'skip', reason: 'self' };
+
+  let counterparty = null;
+  let counterpartyRole = null;
+  if (direction === 'forward') {
+    if (transfer.from !== wallet) return { status: 'skip', reason: 'direction' };
+    counterparty = transfer.to ?? transfer.toAccount ?? null;
+    counterpartyRole = 'recipient';
+  } else if (direction === 'backward') {
+    if (transfer.to !== wallet) return { status: 'skip', reason: 'direction' };
+    counterparty = transfer.from ?? transfer.fromAccount ?? null;
+    counterpartyRole = 'sender';
+  } else {
+    return { status: 'skip', reason: 'direction' };
+  }
+  if (!counterparty) return { status: 'skip', reason: 'direction' };
+
+  let price = null;
+  if (transfer.token === 'SOL') {
+    price = typeof priceAt === 'function' ? priceAt(bt) : null;
+    if (typeof price !== 'number' || !Number.isFinite(price)) {
+      return { status: 'no_price', transfer, target };
+    }
+  }
+
+  const candAmt = exactTokenAmount(transfer);
+  const priceDec = transfer.token === 'SOL' ? parseDecimal(price) : null;
+  const candUsdDec = transfer.token === 'SOL'
+    ? (candAmt && priceDec ? decMul(candAmt, priceDec) : null)
+    : candAmt;
+  const rawUsd = valueUsd(transfer.token, transfer.amount, price);
+  const usd = typeof rawUsd === 'number' && Number.isFinite(rawUsd)
+    ? rawUsd
+    : (candUsdDec ? decToNumber(candUsdDec) : null);
+  if (!candUsdDec || typeof usd !== 'number' || !Number.isFinite(usd)) {
+    return { status: 'no_price', transfer, target };
+  }
+
+  const anchorUsdDec = exactAnchorUsd(anchor);
+  const tolDec = parseToleranceDecimal(direction === 'forward' ? tolerance?.minus : tolerance?.plus);
+  if (!isDecimalInRange(candUsdDec, anchorUsdDec, direction, tolDec)) {
+    return { status: 'skip', reason: 'value' };
+  }
+  const dv = decToNumber(decSub(candUsdDec, anchorUsdDec));
+
+  const dt = bt - anchor.blockTime;
+  return {
+    status: 'match',
+    result: {
+      key,
+      signature: transfer.signature,
+      index: transfer.index,
+      slot: transfer.slot ?? null,
+      blockTime: bt,
+      token: transfer.token,
+      amount: transfer.amount,
+      raw: transfer.raw,
+      from: transfer.from,
+      to: transfer.to,
+      fromAccount: transfer.fromAccount,
+      toAccount: transfer.toAccount,
+      target,
+      direction,
+      counterparty,
+      counterpartyRole,
+      price,
+      usd,
+      dt,
+      dv,
+    },
+  };
+}
+
+/** 按绝对时间差或绝对价值差排序 (不修改原数组) */
+function sortResults(results, sortBy = 'time') {
+  const byValue = sortBy === 'value';
+  return [...results].sort((a, b) => {
+    const dtDiff = Math.abs(a.dt) - Math.abs(b.dt);
+    const dvDiff = Math.abs(a.dv) - Math.abs(b.dv);
+    const primary = byValue ? dvDiff : dtDiff;
+    if (primary !== 0) return primary;
+    const secondary = byValue ? dtDiff : dvDiff;
+    if (secondary !== 0) return secondary;
+    return String(a.key ?? '').localeCompare(String(b.key ?? ''));
+  });
+}
+
+return { computeValueRange, isUsdInValueRange, evaluateTransfer, sortResults };
+})();
+
+// --- module 5: extension/src/base58.js ---
+const __m_5 = (() => {
+// Base58 (Bitcoin 字母表) 编解码与 Solana 地址/签名校验。纯函数, 无依赖。
+const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const INDEX = new Map([...ALPHABET].map((c, i) => [c, i]));
+
+function decodeBase58(str) {
+  if (typeof str !== 'string' || str.length === 0) throw new Error('Base58: 空字符串');
+  let zeros = 0;
+  while (zeros < str.length && str[zeros] === '1') zeros++;
+  const bytes = []; // 小端 base256
+  for (const ch of str) {
+    const v = INDEX.get(ch);
+    if (v === undefined) throw new Error('Base58: 非法字符');
+    let carry = v;
+    for (let j = 0; j < bytes.length; j++) {
+      carry += bytes[j] * 58;
+      bytes[j] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+  const out = new Uint8Array(zeros + bytes.length);
+  for (let i = 0; i < bytes.length; i++) out[out.length - 1 - i] = bytes[i];
+  return out;
+}
+
+function encodeBase58(bytes) {
+  const src = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+  let zeros = 0;
+  while (zeros < src.length && src[zeros] === 0) zeros++;
+  const digits = [];
+  for (let i = zeros; i < src.length; i++) {
+    let carry = src[i];
+    for (let j = 0; j < digits.length; j++) {
+      carry += digits[j] << 8;
+      digits[j] = carry % 58;
+      carry = (carry / 58) | 0;
+    }
+    while (carry > 0) {
+      digits.push(carry % 58);
+      carry = (carry / 58) | 0;
+    }
+  }
+  let out = '1'.repeat(zeros);
+  for (let i = digits.length - 1; i >= 0; i--) out += ALPHABET[digits[i]];
+  return out;
+}
+
+function decodedLength(str, min, max) {
+  if (typeof str !== 'string' || str.length < min || str.length > max) return -1;
+  try {
+    return decodeBase58(str).length;
+  } catch {
+    return -1;
+  }
+}
+
+/** Solana 公钥: Base58 解码后恰好 32 字节 */
+function isValidAddress(str) {
+  return decodedLength(str, 32, 44) === 32;
+}
+
+/** Solana 交易签名: Base58 解码后恰好 64 字节 */
+function isValidSignature(str) {
+  return decodedLength(str, 64, 88) === 64;
+}
+
+return { decodeBase58, encodeBase58, isValidAddress, isValidSignature };
+})();
+
+// --- module 6: extension/src/parse.js ---
 const __m_6 = (() => {
+// 解析用户输入的锚点 (Solscan 交易链接或纯签名) 以及生成 Solscan 链接。
+const { isValidAddress, isValidSignature } = __m_5;
+
+const SOLSCAN_HOSTS = new Set(['solscan.io', 'www.solscan.io']);
+
+function checkSignature(sig) {
+  if (isValidSignature(sig)) return { ok: true, signature: sig };
+  return { ok: false, error: '不是有效的交易签名 (需 Base58 编码的 64 字节签名)' };
+}
+
+function parseAnchorInput(input) {
+  const text = String(input ?? '').trim();
+  if (!text) return { ok: false, error: '请输入 Solscan 交易链接或交易签名' };
+  const looksLikeUrl = /^https?:\/\//i.test(text) || /^(www\.)?solscan\.io\//i.test(text) || text.includes('/');
+  if (!looksLikeUrl) return checkSignature(text);
+
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+  } catch {
+    return { ok: false, error: '链接格式无效' };
+  }
+  if (!SOLSCAN_HOSTS.has(url.hostname.toLowerCase())) {
+    return { ok: false, error: '仅支持 solscan.io 的交易链接' };
+  }
+  const m = url.pathname.match(/^\/tx\/([1-9A-HJ-NP-Za-km-z]+)\/?$/);
+  if (!m) return { ok: false, error: '链接中未找到交易签名 (应为 solscan.io/tx/<签名>)' };
+  const cluster = (url.searchParams.get('cluster') || '').toLowerCase();
+  if (cluster && cluster !== 'mainnet' && cluster !== 'mainnet-beta') {
+    return { ok: false, error: '仅支持主网交易 (链接指定了非主网 cluster)' };
+  }
+  return checkSignature(m[1]);
+}
+
+function isSolscanTxUrl(url) {
+  if (typeof url !== 'string' || !url) return false;
+  return parseAnchorInput(url).ok && /solscan\.io\/tx\//i.test(url);
+}
+
+function solscanTxUrl(signature) {
+  if (!isValidSignature(signature)) throw new Error('无效签名');
+  return `https://solscan.io/tx/${signature}`;
+}
+
+function solscanAccountUrl(address) {
+  if (!isValidAddress(address)) throw new Error('无效地址');
+  return `https://solscan.io/account/${address}`;
+}
+
+return { parseAnchorInput, isSolscanTxUrl, solscanTxUrl, solscanAccountUrl };
+})();
+
+// --- module 7: extension/src/anchor.js ---
+const __m_7 = (() => {
 // 锚点交易加载、转账提取、历史定价与实时窗口/区间计算。
 const { computeWindow } = __m_0;
-const { parseAnchorInput } = __m_2;
-const { valueUsd } = __m_4;
-const { extractTransfers, isSuccessful, transferKey } = __m_5;
+const { computeValueRange } = __m_4;
+const { parseAnchorInput } = __m_6;
+const { valueUsd } = __m_2;
+const { extractTransfers, isSuccessful, transferKey } = __m_3;
 
 async function loadAnchorTransaction({ input, client, priceService = null, txCache = null, signal = null }) {
   const parsed = parseAnchorInput(input);
@@ -2260,7 +2678,7 @@ async function loadAnchorTransaction({ input, client, priceService = null, txCac
   };
 }
 
-/** 计算实时时间窗口与非对称价值区间 (USDC) */
+/** 计算实时时间窗口与单向价值区间 (USDC)，与 match.js 规则完全一致 */
 function computeLiveRanges(anchor, { direction, windowMinutes, toleranceMinus, tolerancePlus }) {
   let window = null;
   if (anchor && typeof anchor.blockTime === 'number' && Number.isFinite(anchor.blockTime)) {
@@ -2274,15 +2692,9 @@ function computeLiveRanges(anchor, { direction, windowMinutes, toleranceMinus, t
     }
   }
 
-  let valueRange = null;
-  if (anchor && typeof anchor.usd === 'number' && Number.isFinite(anchor.usd)) {
-    const minus = Math.max(0, Number(toleranceMinus) || 0);
-    const plus = Math.max(0, Number(tolerancePlus) || 0);
-    valueRange = {
-      min: anchor.usd - minus,
-      max: anchor.usd + plus,
-    };
-  }
+  const valueRange = anchor
+    ? computeValueRange(anchor.usd, direction, { minus: toleranceMinus, plus: tolerancePlus })
+    : null;
 
   return { window, valueRange };
 }
@@ -2290,140 +2702,11 @@ function computeLiveRanges(anchor, { direction, windowMinutes, toleranceMinus, t
 return { loadAnchorTransaction, computeLiveRanges };
 })();
 
-// --- module 7: extension/src/match.js ---
-const __m_7 = (() => {
-// 候选转账匹配评估与结果排序 (纯函数)。
-const { valueUsd } = __m_4;
-const { transferKey } = __m_5;
-
-const EPS = 1e-9;
-
-/**
- * 评估单条转账是否匹配锚点条件。
- * 返回:
- *   { status: 'match', result }
- *   { status: 'no_price', transfer, target }
- *   { status: 'skip', reason: 'anchor' | 'token' | 'time' | 'self' | 'direction' | 'value' }
- */
-function evaluateTransfer({ anchor, target, direction, window, tolerance, tokens, priceAt, transfer }) {
-  const key = transferKey(transfer);
-  const anchorKey = anchor?.key ?? (anchor?.signature != null ? `${anchor.signature}:${anchor.index}` : null);
-  if (anchorKey && key === anchorKey) return { status: 'skip', reason: 'anchor' };
-
-  if (!tokens?.[transfer.token]) return { status: 'skip', reason: 'token' };
-
-  const bt = transfer.blockTime;
-  const anchorTime = anchor?.blockTime;
-  const winStart = window?.start;
-  const winEnd = window?.end;
-  if (
-    typeof bt !== 'number' ||
-    !Number.isFinite(bt) ||
-    typeof anchorTime !== 'number' ||
-    !Number.isFinite(anchorTime) ||
-    typeof winStart !== 'number' ||
-    !Number.isFinite(winStart) ||
-    typeof winEnd !== 'number' ||
-    !Number.isFinite(winEnd) ||
-    winStart > winEnd ||
-    bt < winStart ||
-    bt > winEnd
-  ) {
-    return { status: 'skip', reason: 'time' };
-  }
-  if (direction === 'forward' && bt <= anchorTime) {
-    return { status: 'skip', reason: 'time' };
-  }
-  if (direction === 'backward' && bt >= anchorTime) {
-    return { status: 'skip', reason: 'time' };
-  }
-
-  const wallet = target.address;
-  if (transfer.from === wallet && transfer.to === wallet) return { status: 'skip', reason: 'self' };
-
-  let counterparty = null;
-  let counterpartyRole = null;
-  if (direction === 'forward') {
-    if (transfer.from !== wallet) return { status: 'skip', reason: 'direction' };
-    counterparty = transfer.to ?? transfer.toAccount ?? null;
-    counterpartyRole = 'recipient';
-  } else if (direction === 'backward') {
-    if (transfer.to !== wallet) return { status: 'skip', reason: 'direction' };
-    counterparty = transfer.from ?? transfer.fromAccount ?? null;
-    counterpartyRole = 'sender';
-  } else {
-    return { status: 'skip', reason: 'direction' };
-  }
-  if (!counterparty) return { status: 'skip', reason: 'direction' };
-
-  let price = null;
-  if (transfer.token === 'SOL') {
-    price = typeof priceAt === 'function' ? priceAt(bt) : null;
-    if (typeof price !== 'number' || !Number.isFinite(price)) {
-      return { status: 'no_price', transfer, target };
-    }
-  }
-
-  const usd = valueUsd(transfer.token, transfer.amount, price);
-  if (typeof usd !== 'number' || !Number.isFinite(usd)) {
-    return { status: 'no_price', transfer, target };
-  }
-
-  const dv = usd - anchor.usd;
-  const minus = Math.max(0, Number(tolerance?.minus) || 0);
-  const plus = Math.max(0, Number(tolerance?.plus) || 0);
-  if (dv < -minus - EPS || dv > plus + EPS) return { status: 'skip', reason: 'value' };
-
-  const dt = bt - anchor.blockTime;
-  return {
-    status: 'match',
-    result: {
-      key,
-      signature: transfer.signature,
-      index: transfer.index,
-      slot: transfer.slot ?? null,
-      blockTime: bt,
-      token: transfer.token,
-      amount: transfer.amount,
-      raw: transfer.raw,
-      from: transfer.from,
-      to: transfer.to,
-      fromAccount: transfer.fromAccount,
-      toAccount: transfer.toAccount,
-      target,
-      direction,
-      counterparty,
-      counterpartyRole,
-      price,
-      usd,
-      dt,
-      dv,
-    },
-  };
-}
-
-/** 按绝对时间差或绝对价值差排序 (不修改原数组) */
-function sortResults(results, sortBy = 'time') {
-  const byValue = sortBy === 'value';
-  return [...results].sort((a, b) => {
-    const dtDiff = Math.abs(a.dt) - Math.abs(b.dt);
-    const dvDiff = Math.abs(a.dv) - Math.abs(b.dv);
-    const primary = byValue ? dvDiff : dtDiff;
-    if (Math.abs(primary) > EPS) return primary;
-    const secondary = byValue ? dtDiff : dvDiff;
-    if (Math.abs(secondary) > EPS) return secondary;
-    return String(a.key ?? '').localeCompare(String(b.key ?? ''));
-  });
-}
-
-return { evaluateTransfer, sortResults };
-})();
-
 // --- module 8: extension/src/rpc.js ---
 const __m_8 = (() => {
 // JSON-RPC 客户端: 全局串行调度 (启动间隔可配置), 429/5xx/网络/超时重试 (Retry-After 或 2/5/10/20/30s),
 // 用尽后暂停等待手动继续 (重发同一请求), 无效 Key / 额度用尽显式报错, 可选回退公共 RPC。日志与错误不含密钥。
-const { PUBLIC_RPC_URL } = __m_3;
+const { PUBLIC_RPC_URL } = __m_1;
 
 const DEFAULT_BACKOFF_S = [2, 5, 10, 20, 30];
 const RETRYABLE = new Set(['rate_limit', 'server', 'network', 'timeout']);
@@ -2807,8 +3090,8 @@ return { isPlanMethodUnsupported, RpcError, defaultSleep, maskUrl, scrubSecrets,
 // --- module 9: extension/src/pda.js ---
 const __m_9 = (() => {
 // 程序派生地址 (PDA) 与关联代币账户 (ATA) 推导: SHA-256 (WebCrypto) + ed25519 曲线判定 (BigInt)。
-const { decodeBase58, encodeBase58 } = __m_1;
-const { ATA_PROGRAM_ID, TOKEN_PROGRAM_ID, USDC_MINT } = __m_3;
+const { decodeBase58, encodeBase58 } = __m_5;
+const { ATA_PROGRAM_ID, TOKEN_PROGRAM_ID, USDC_MINT } = __m_1;
 
 const P = (1n << 255n) - 19n;
 
@@ -2892,12 +3175,12 @@ const __m_10 = (() => {
 // 扫描引擎: 支持 Helius getTransactionsForAddress (按时间/slot/balanceChanged 过滤全部分页)
 // 与标准 RPC (getSignaturesForAddress + 派生 USDC ATA + getTokenAccountsByOwner + getTransaction),
 // 流式输出匹配结果、进度与显式部分失败, 支持停止、去重与交易缓存。
-const { USDC_MINT } = __m_3;
+const { USDC_MINT } = __m_1;
 const { shortAddr } = __m_0;
-const { evaluateTransfer } = __m_7;
+const { evaluateTransfer } = __m_4;
 const { deriveAta: defaultDeriveAta } = __m_9;
 const { isPlanMethodUnsupported } = __m_8;
-const { extractTransfers, transferKey } = __m_5;
+const { extractTransfers, transferKey } = __m_3;
 
 const MIN_MS = 60_000;
 const DEFAULT_TX_CACHE_SIZE = 500;
@@ -3460,7 +3743,7 @@ return { createTxCache, clampScanWindow, runScan };
 // --- module 11: extension/src/wallets.js ---
 const __m_11 = (() => {
 // 收藏分组模型 (纯函数, 不可变更新)。分组: { label, addresses[] }
-const { isValidAddress } = __m_1;
+const { isValidAddress } = __m_5;
 
 const MANUAL_LABEL = '手动';
 const MAX_LABEL = 40;
@@ -4154,11 +4437,11 @@ return { sanitizeSettings, createMemoryArea, createLocalStorageArea, loadBundled
 // --- entry: extension/sidepanel.js ---
 (() => {
 // SolLink 侧边栏主逻辑: 纯安全 DOM 操作 (无 innerHTML), 密钥不进日志, 持久化状态, 流式渲染结果。
-const { computeLiveRanges, loadAnchorTransaction } = __m_6;
-const { formatAmount, formatPrice, formatSignedDuration, formatSignedUsd, formatTimestamp, formatUsd, shortAddr, timezoneLabel } = __m_0;
-const { sortResults } = __m_7;
-const { isSolscanTxUrl, parseAnchorInput, solscanAccountUrl, solscanTxUrl } = __m_2;
-const { createPriceService } = __m_4;
+const { computeLiveRanges, loadAnchorTransaction } = __m_7;
+const { formatAmount, formatPrice, formatSignedDuration, formatSignedUsdDelta, formatTimestamp, formatUsd, formatUsdPrecise, shortAddr, timezoneLabel } = __m_0;
+const { sortResults } = __m_4;
+const { isSolscanTxUrl, parseAnchorInput, solscanAccountUrl, solscanTxUrl } = __m_6;
+const { createPriceService } = __m_2;
 const { createRpcClient, createScheduler, maskUrl, resolveEndpoints, scrubSecrets } = __m_8;
 const { createTxCache, runScan } = __m_10;
 const { createStorageAdapter, DEFAULT_SETTINGS } = __m_13;
@@ -4235,6 +4518,8 @@ const el = {
   dirBtns: [...document.querySelectorAll('[data-direction]')],
   presetBtns: [...document.querySelectorAll('[data-win]')],
   windowMinutesInput: $('windowMinutesInput'),
+  tolMinusBox: $('tolMinusBox'),
+  tolPlusBox: $('tolPlusBox'),
   tolMinusInput: $('tolMinusInput'),
   tolPlusInput: $('tolPlusInput'),
   liveTimeRange: $('liveTimeRange'),
@@ -4880,6 +5165,13 @@ function renderFilters() {
   if (el.tolPlusInput.value === '' || Number(el.tolPlusInput.value) !== Number(s.tolerancePlus)) {
     el.tolPlusInput.value = String(s.tolerancePlus);
   }
+  const isForward = s.direction === 'forward';
+  el.tolMinusInput.disabled = !isForward;
+  el.tolPlusInput.disabled = isForward;
+  el.tolMinusBox?.classList.toggle('tol-disabled', !isForward);
+  el.tolPlusBox?.classList.toggle('tol-disabled', isForward);
+  el.tolMinusInput.title = isForward ? '正向追踪启用：低于锚点的最大差额 (USDC)' : '反向追踪不使用负容差（切换回正向时保留）';
+  el.tolPlusInput.title = !isForward ? '反向追踪启用：高于锚点的最大差额 (USDC)' : '正向追踪不使用正容差（切换回反向时保留）';
 
   for (const btn of el.sortBtns) {
     btn.classList.toggle('active', btn.dataset.sort === s.sortBy);
@@ -4902,11 +5194,28 @@ function renderLiveRanges() {
     el.liveTimeRange.textContent = '时间: 请先解析锚点交易（不含锚点同秒）';
   }
   if (valueRange) {
-    el.liveValueRange.textContent = `价值: ${formatUsd(valueRange.min)} ~ ${formatUsd(valueRange.max)} USDC (含边界)`;
+    if (valueRange.empty) {
+      const sideLabel = valueRange.direction === 'forward' ? '-容差' : '+容差';
+      el.liveValueRange.textContent = `价值: 空区间（${sideLabel}为 0，不含锚点 ${formatUsdPrecise(valueRange.anchorUsd)} USDC，无匹配）`;
+    } else {
+      const span = Math.abs(valueRange.max - valueRange.min);
+      const maxDecimals = span > 0 && span < 1e-6
+        ? Math.min(12, Math.max(6, Math.ceil(-Math.log10(span)) + 1))
+        : 6;
+      const minText = formatUsdPrecise(valueRange.min, { maxDecimals });
+      const maxText = formatUsdPrecise(valueRange.max, { maxDecimals });
+      if (valueRange.direction === 'forward') {
+        el.liveValueRange.textContent = `价值: [${minText}, ${maxText}) USDC（含下限，不含锚点）`;
+      } else {
+        el.liveValueRange.textContent = `价值: (${minText}, ${maxText}] USDC（不含锚点，含上限）`;
+      }
+    }
   } else if (anchor) {
     el.liveValueRange.textContent = '价值: 缺少锚点 SOL 价格，暂无法计算区间';
+  } else if (state.settings.direction === 'backward') {
+    el.liveValueRange.textContent = '价值: 请先解析锚点交易（反向仅用 + 容差，不含锚点、含上限）';
   } else {
-    el.liveValueRange.textContent = '价值: —';
+    el.liveValueRange.textContent = '价值: 请先解析锚点交易（正向仅用 - 容差，含下限、不含锚点）';
   }
 }
 
@@ -5077,7 +5386,7 @@ function renderResults() {
 
     const dvPill = document.createElement('span');
     dvPill.className = `diff-pill ${r.dv >= 0 ? 'pos' : 'neg'}`;
-    dvPill.textContent = `Δv ${formatSignedUsd(r.dv)} USDC`;
+    dvPill.textContent = `Δv ${formatSignedUsdDelta(r.dv)} USDC`;
 
     const tokBadge = document.createElement('span');
     tokBadge.className = `badge ${r.token === 'SOL' ? 'badge-mint' : 'badge-blue'}`;
